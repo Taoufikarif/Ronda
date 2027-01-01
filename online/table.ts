@@ -110,8 +110,9 @@ const settle = (table: OnlineTable, before: GameState | null, start: GameState, 
   if (state.phase === GamePhase.RoundSummary) return bump(table, { state, step, ready: [], deadline: now + SUMMARY_MS });
 
   const seat = table.seats[seatIndex(state.currentPlayer)];
+  // Une seule vignette par coup, même pour Bouahed et Missa ensemble (B'Zouje).
   const bursts = [state.lastAnnouncement?.id, state.lastBouahed?.id, state.lastMissa?.id]
-    .filter(id => id && id > (before?.eventSeq ?? 0)).length;
+    .some(id => id && id > (before?.eventSeq ?? 0)) ? 1 : 0;
   const wait = (seat.userId && !seat.away ? TURN_MS : BOT_MS) + (dealt ? DEAL_MS : 0) + bursts * BURST_MS;
   return bump(table, { state, step, ready: [], deadline: now + wait });
 };

@@ -35,7 +35,7 @@ const fr = {
   // Journal de partie
   log_newGame: 'Nouvelle partie. {name} distribue.', log_newRound: 'Nouvelle manche. {name} distribue.', log_deal: 'Nouvelle donne de {n} cartes.',
   log_announce: '{name} annonce une {type} : +{points}', log_reveal: '{name} montre {type} {rank}', log_takes: '{name} a l’annonce la plus forte et prend {points} points', log_tie: 'Annonces égales : {name} gardent leurs points',
-  log_capture: '{name} prend {ranks}', log_discard: '{name} pose {rank} {suit}', log_bouahed: 'Bouahed ! +1 pour {name}', log_missa: 'Missa ! +1 pour {name}',
+  log_capture: '{name} prend {ranks}', log_discard: '{name} pose {rank} {suit}', log_bouahed: 'Bouahed ! +1 pour {name}', log_missa: 'Missa ! +1 pour {name}', log_bzouje: 'B’Zouje ! +2 pour {name}',
   log_bkhamsa: 'Bkhamsa ! {name} reprend les cartes de {other}, +5', log_baachra: 'Baachra ! {name} reprend les cartes de {other}, +10',
   log_rest: '{name} ramasse les {n} dernières cartes du tapis',
   log_l9_nondealer: 'L9a3a : {name} fait la dernière prise, +5', log_l9_king: 'L9a3a : {name} finit avec un Rey, +5', log_l9_ace: 'L9a3a : {other} finit avec un As, +5 pour {name}', log_l9_none: 'L9a3a : {name} fait la dernière prise, sans bonus', log_l9_nocapture: 'Aucune prise dans cette manche',
@@ -68,7 +68,7 @@ const en: typeof fr = {
   creditsLink: 'See the original', licenseLink: 'See the license',
   log_newGame: 'New game. {name} deals.', log_newRound: 'New round. {name} deals.', log_deal: 'New deal of {n} cards.',
   log_announce: '{name} announces a {type}: +{points}', log_reveal: '{name} shows {type} {rank}', log_takes: '{name} has the strongest announcement and takes {points} points', log_tie: 'Equal announcements: {name} keep their points',
-  log_capture: '{name} takes {ranks}', log_discard: '{name} plays {rank} {suit}', log_bouahed: 'Bouahed! +1 for {name}', log_missa: 'Missa! +1 for {name}',
+  log_capture: '{name} takes {ranks}', log_discard: '{name} plays {rank} {suit}', log_bouahed: 'Bouahed! +1 for {name}', log_missa: 'Missa! +1 for {name}', log_bzouje: 'B’Zouje! +2 for {name}',
   log_bkhamsa: 'Bkhamsa! {name} takes the cards from {other}, +5', log_baachra: 'Baachra! {name} takes the cards from {other}, +10',
   log_rest: '{name} takes the last {n} cards on the table',
   log_l9_nondealer: 'L9a3a: {name} makes the last capture, +5', log_l9_king: 'L9a3a: {name} finishes with a Rey, +5', log_l9_ace: 'L9a3a: {other} finishes with an As, +5 for {name}', log_l9_none: 'L9a3a: {name} makes the last capture, no bonus', log_l9_nocapture: 'No captures this round',

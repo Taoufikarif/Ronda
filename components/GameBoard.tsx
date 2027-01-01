@@ -11,6 +11,7 @@ import PlayerDisplay, { SideSeat } from './PlayerDisplay';
 import Modal from './Modal';
 import Card from './Card';
 import Confetti from './Confetti';
+import Vignette, { VignetteInfo } from './Vignette';
 import { saveGame, clearSavedGame } from '../services/storage';
 import { rankName, useText } from '../i18n';
 import { starPoints } from '../patterns';
@@ -19,7 +20,11 @@ import type { TableView } from '../online/table';
 
 // --- Animation Component ---
 // Tailles des cartes (en pixels), identiques à celles de Card.tsx.
-const MATCH_TITLES = { 2: 'Bouahed', 3: 'Bkhamsa', 4: 'Baachra' } as const;
+const MATCHES = {
+    2: { title: 'Bouahed', points: 1 },
+    3: { title: 'Bkhamsa', points: 5 },
+    4: { title: 'Baachra', points: 10 },
+} as const;
 
 const cardSizes = () => window.matchMedia('(min-width: 640px) and (min-height: 760px)').matches
     ? { tiny: [44, 66], mini: [60, 90], table: [112, 168], hand: [132, 198], handGap: 12 }
@@ -131,8 +136,7 @@ const GameBoard: React.FC<GameBoardProps> = ({ playerName, aiNames, onOpenSettin
     const [isGamePaused, setIsGamePaused] = useState(false);
     
     // Animation state
-    const [missaAnimation, setMissaAnimation] = useState<boolean>(false);
-    const [bouahedAnimation, setBouahedAnimation] = useState<boolean>(false);
+    const [moveVignette, setMoveVignette] = useState<(VignetteInfo & { id: number }) | null>(null);
     const [announcementAnimation, setAnnouncementAnimation] = useState<GameState['lastAnnouncement']>(null);
     const lastShownMissaId = useRef<number | null>(state.lastMissa?.id ?? null);
     const lastShownBouahedId = useRef<number | null>(state.lastBouahed?.id ?? null);
@@ -193,60 +197,23 @@ const GameBoard: React.FC<GameBoardProps> = ({ playerName, aiNames, onOpenSettin
       }
     }, [state.phase, isGamePaused, isMany, isOnline]);
     
+    // Bouahed, Missa, ou les deux à la fois (B'Zouje) : une seule vignette par coup.
     useEffect(() => {
-        let bouahedTimer: number;
-        let missaTimer: number;
-        let missaStartTimer: number;
-        let pauseTimer: number;
+        const newMatch = state.lastBouahed && state.lastBouahed.id !== lastShownBouahedId.current ? state.lastBouahed : null;
+        const newMissa = state.lastMissa && state.lastMissa.id !== lastShownMissaId.current ? state.lastMissa : null;
+        const event = newMatch ?? newMissa;
+        if (!event) return;
+        if (newMatch) lastShownBouahedId.current = newMatch.id;
+        if (newMissa) lastShownMissaId.current = newMissa.id;
 
-        const isNewBouahed = state.lastBouahed?.id && state.lastBouahed.id !== lastShownBouahedId.current;
-        const isNewMissa = state.lastMissa?.id && state.lastMissa.id !== lastShownMissaId.current;
-        
-        const ANIM_DURATION = 2000;
-        const SEQUENCE_DELAY = 2000; 
-
-        if (isNewBouahed || isNewMissa) {
-            let totalPauseDuration = 0;
-            
-            if (isNewBouahed && isNewMissa) {
-                totalPauseDuration = SEQUENCE_DELAY + ANIM_DURATION;
-            } else {
-                totalPauseDuration = ANIM_DURATION;
-            }
-
-            setIsGamePaused(true);
-            pauseTimer = window.setTimeout(() => {
-                setIsGamePaused(false);
-            }, totalPauseDuration);
-        }
-
-        if (isNewBouahed) {
-            lastShownBouahedId.current = state.lastBouahed!.id;
-            setBouahedAnimation(true);
-            bouahedTimer = window.setTimeout(() => {
-                setBouahedAnimation(false);
-            }, ANIM_DURATION);
-        }
-
-        if (isNewMissa) {
-            lastShownMissaId.current = state.lastMissa!.id;
-            
-            const delay = isNewBouahed ? SEQUENCE_DELAY : 0;
-            
-            missaStartTimer = window.setTimeout(() => {
-                setMissaAnimation(true);
-                missaTimer = window.setTimeout(() => {
-                    setMissaAnimation(false);
-                }, ANIM_DURATION);
-            }, delay);
-        }
-        
-        return () => {
-            clearTimeout(bouahedTimer);
-            clearTimeout(missaTimer);
-            clearTimeout(missaStartTimer);
-            clearTimeout(pauseTimer);
-        };
+        const match = !newMatch ? null : newMissa ? { title: 'B’Zouje', points: 2 } : MATCHES[newMatch.count ?? 2];
+        setMoveVignette({ id: event.id, title: 'Missa', points: 1, ...match, lines: [event.announcer] });
+        setIsGamePaused(true);
+        const timer = window.setTimeout(() => {
+            setMoveVignette(null);
+            setIsGamePaused(false);
+        }, 2000);
+        return () => clearTimeout(timer);
     }, [state.lastBouahed, state.lastMissa]);
 
     useEffect(() => {
@@ -626,21 +593,22 @@ const GameBoard: React.FC<GameBoardProps> = ({ playerName, aiNames, onOpenSettin
     const [showResult, setShowResult] = useState(false);
     useEffect(() => {
         if (!isGameOver) { setShowResult(false); return; }
-        const bursts = [state.lastMissa, state.lastBouahed, state.lastAnnouncement].filter(e => e?.id === state.eventSeq).length;
+        const bursts = [state.lastMissa, state.lastBouahed, state.lastAnnouncement].some(e => e?.id === state.eventSeq) ? 1 : 0;
         const timer = setTimeout(() => setShowResult(true), 1000 + bursts * 1500);
         return () => clearTimeout(timer);
     }, [isGameOver, state.lastMissa, state.lastBouahed, state.lastAnnouncement, state.eventSeq]);
     const available = canPlay
         ? player.potentialAnnouncements.filter(a => !player.claimedAnnouncements.some(c => c.rank === a.rank && c.count === a.count))
         : [];
-    const burst = announcementAnimation
+    const vignette: (VignetteInfo & { id: number }) | null = announcementAnimation
         ? {
+            id: announcementAnimation.id,
             title: announcementAnimation.type,
-            detail: announcementAnimation.revealed?.map(r => `${r.name} : ${r.type} ${rankName(r.rank)}`).join('\n') ?? announcementAnimation.announcer,
+            ...(announcementAnimation.revealed
+                ? { lines: announcementAnimation.revealed.map(r => `${r.name} : ${r.type} ${rankName(r.rank)}`) }
+                : { lines: [announcementAnimation.announcer], points: announcementAnimation.type === 'Tringa' ? 5 : 1 }),
         }
-        : bouahedAnimation ? { title: MATCH_TITLES[state.lastBouahed?.count ?? 2], detail: state.lastBouahed?.announcer }
-        : missaAnimation ? { title: 'Missa', detail: state.lastMissa?.announcer }
-        : null;
+        : moveVignette;
     const boardRect = gameBoardRef.current?.getBoundingClientRect();
 
     const scoreCard = (
@@ -688,7 +656,7 @@ const GameBoard: React.FC<GameBoardProps> = ({ playerName, aiNames, onOpenSettin
                         invisibleCardIds={invisibleCardIds}
                         selectedCard={canPlay ? selectedCard : undefined}
                         canDiscard={canPlay && !!selectedCard && !canSelectedCardCapture}
-                        discardLabel={stealWith(selectedCard) ? t('stealHere', { type: MATCH_TITLES[state.chain!.count === 2 ? 3 : 4] }) : t('discardHere')}
+                        discardLabel={stealWith(selectedCard) ? t('stealHere', { type: MATCHES[state.chain!.count === 2 ? 3 : 4].title }) : t('discardHere')}
                         hasSideSeats={isMany}
                     >
                         <button
@@ -727,19 +695,9 @@ const GameBoard: React.FC<GameBoardProps> = ({ playerName, aiNames, onOpenSettin
             {boardRect && animatingCards.map(info => <AnimatedCard key={info.id} {...info} onAnimationEnd={handleCardAnimationEnd} boardRect={boardRect} />)}
             {boardRect && animatingDealCards.map(info => <AnimatedCard key={info.id} {...info} onAnimationEnd={handleDealAnimationEnd} boardRect={boardRect} />)}
 
-            {burst && (
+            {vignette && (
                 <div className="pointer-events-none absolute inset-0 z-50 grid place-items-center" role="status">
-                    <div key={`${burst.title}-${state.eventSeq}`} className="pop relative grid h-72 w-72 place-items-center">
-                        <svg viewBox="0 0 200 200" className="absolute inset-0" aria-hidden="true">
-                            <polygon points={starPoints(100, 100, 100)} fill="var(--color-accent)" />
-                            <polygon points={starPoints(100, 100, 91)} fill="var(--color-secondary-accent)" />
-                            <polygon points={starPoints(100, 100, 82)} fill="var(--color-ui-primary)" />
-                        </svg>
-                        <div className="relative text-center">
-                            <div className="display text-[2.5rem] text-[var(--color-accent)]">{burst.title}</div>
-                            <div className="mx-auto mt-1 max-w-[190px] whitespace-pre-line font-bold leading-snug">{burst.detail}</div>
-                        </div>
-                    </div>
+                    <Vignette key={vignette.id} title={vignette.title} lines={vignette.lines} points={vignette.points} />
                 </div>
             )}
 

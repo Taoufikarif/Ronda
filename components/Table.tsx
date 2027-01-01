@@ -33,7 +33,7 @@ const Table = forwardRef<HTMLDivElement, TableProps>(({ cards, onTableCardClick,
               data-capture={capturable || undefined}
               tabIndex={capturable ? 0 : -1}
               onClick={capturable ? e => { e.stopPropagation(); onTableCardClick(card); } : undefined}
-              className={`rounded-md transition-transform duration-200 ${capturable ? 'z-10 scale-110' : 'cursor-[inherit]'} ${invisibleCardIds.includes(card.id) ? 'invisible' : ''}`}
+              className={`rounded-md transition-transform duration-200 ${capturable ? 'capturable z-10' : 'cursor-[inherit]'} ${invisibleCardIds.includes(card.id) ? 'invisible' : ''}`}
             >
               <Card card={card} size={hasSideSeats && cards.length > 6 ? 'dense' : 'table'} highlighted={capturable} />
             </button>

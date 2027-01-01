@@ -135,10 +135,13 @@ describe('Prises', () => {
     expect(s.table.map(x => x.rank)).toEqual([12, 3]);
   });
 
-  it('compte Bouahed et Missa', () => {
+  it('Bouahed et Missa ensemble : B\'Zouje, 2 points', () => {
     let s = next(play(deal([c(5), c(1), c(2), c(3)], [c(5, 1), c(6), c(7), c(4)]), 'player', c(5)));
     s = play(s, 'ai', c(5, 1), c(5));
     expect(scores(s)).toEqual([0, 2]);
+    // Les deux d'un seul coup : une seule annonce, B'Zouje.
+    expect(s.log[0].k).toBe('bzouje');
+    expect(s.log.some(e => e.k === 'bouahed' || e.k === 'missa')).toBe(false);
   });
 
   it('refuse un coup invalide ou un double appui', () => {

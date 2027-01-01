@@ -181,7 +181,9 @@ const playCard = (state: GameState, playerId: PlayerId, cardId: string, targetId
     if (table.length === 0) {
       points += 1;
       lastMissa = { id: seq, announcer: player.name };
-      entries.unshift({ k: 'missa', p: { name: player.name } });
+      // Bouahed et Missa d'un seul coup : une seule annonce, B'Zouje, qui vaut les deux points.
+      if (points === 2) entries[0] = { k: 'bzouje', p: { name: player.name } };
+      else entries.unshift({ k: 'missa', p: { name: player.name } });
     }
   } else if (canSteal) {
     // Bkhamsa ou Baachra : on reprend au précédent ses cartes et ses points.
