@@ -4,10 +4,8 @@ import { Card as CardType } from '../types';
 
 interface TableProps {
   cards: CardType[];
-  deckSize: number;
   onTableCardClick: (targetCard: CardType) => void;
   onTableDiscardClick: () => void;
-  deckRef: React.RefObject<HTMLDivElement | null>;
   invisibleCardIds: string[];
   selectedCard?: CardType;
   canDiscard: boolean;
@@ -16,7 +14,7 @@ interface TableProps {
   children?: React.ReactNode;
 }
 
-const Table = forwardRef<HTMLDivElement, TableProps>(({ cards, deckSize, onTableCardClick, onTableDiscardClick, deckRef, invisibleCardIds, selectedCard, canDiscard, discardLabel, hasSideSeats, children }, ref) => {
+const Table = forwardRef<HTMLDivElement, TableProps>(({ cards, onTableCardClick, onTableDiscardClick, invisibleCardIds, selectedCard, canDiscard, discardLabel, hasSideSeats, children }, ref) => {
   return (
     <div
       ref={ref}
@@ -42,12 +40,8 @@ const Table = forwardRef<HTMLDivElement, TableProps>(({ cards, deckSize, onTable
           );
         })}
       </div>
-      <div className="flex h-[38px] items-end justify-between gap-2 px-1">
-        <div className="flex items-center gap-2 text-[13px] font-bold">
-          <div ref={deckRef} className="h-[36px] w-[24px]">{deckSize > 0 && <Card isFaceUp={false} size="fill" />}</div>
-          {deckSize}
-        </div>
-        {canDiscard && <p className="rise pb-1 text-right text-sm font-bold">{discardLabel}</p>}
+      <div className="flex h-[38px] items-end pl-1 pr-8 tab:pr-14">
+        {canDiscard && <p className="rise pb-1 text-sm font-bold">{discardLabel}</p>}
       </div>
     </div>
   );

@@ -16,7 +16,6 @@ import { rankName, useText } from '../i18n';
 import { starPoints } from '../patterns';
 import type { OnlineLink } from '../online/useOnlineTable';
 import type { TableView } from '../online/table';
-import TurnClock from './TurnClock';
 
 // --- Animation Component ---
 // Tailles des cartes (en pixels), identiques à celles de Card.tsx.
@@ -75,6 +74,14 @@ const AnimatedCard: React.FC<AnimatedCardProps> = ({
     );
 };
 // --- End Animation Component ---
+
+/** Le paquet est posé sur le tapis, à la main droite de celui qui donne. */
+const DECK_PLACES = {
+    bottom: 'right-2 -bottom-1',
+    top: 'left-2 -top-1',
+    left: 'left-[10px] top-[calc(50%+122px)] tab:left-4 tab:top-[calc(50%+170px)]',
+    right: 'right-[10px] bottom-[calc(50%+122px)] tab:right-4 tab:bottom-[calc(50%+170px)]',
+};
 
 
 interface GameBoardProps {
@@ -596,9 +603,17 @@ const GameBoard: React.FC<GameBoardProps> = ({ playerName, aiNames, onOpenSettin
     // Sens horaire vu de dessus : gauche, en face, droite.
     const [leftSeat, topSeat, rightSeat] = opponents.length === 1 ? [null, opponents[0], null]
         : opponents.length === 2 ? [opponents[0], null, opponents[1]] : opponents;
+    const dealerPlace = state.dealer === 'player' ? 'bottom' : state.dealer === leftSeat?.id ? 'left' : state.dealer === rightSeat?.id ? 'right' : 'top';
+    const canPlay = state.phase === GamePhase.PlayerTurn && !isGamePaused && !isPlaying;
+    // Compte à rebours, seulement quand on attend un vrai joueur.
+    const turnSeat = shown?.seats[state.order.indexOf(state.currentPlayer)];
+    const clockDeadline = online && turnSeat?.kind === 'human' && !turnSeat.away && !isPlaying
+        && (state.phase === GamePhase.PlayerTurn || state.phase === GamePhase.AITurn) ? online.latest.deadline : null;
+    const isTurnPhase = state.phase === GamePhase.PlayerTurn || state.phase === GamePhase.AITurn || state.phase === GamePhase.TurnTransition;
     const seatProps = (p: typeof player) => ({
         player: p,
-        isCurrentPlayer: state.currentPlayer === p.id,
+        isCurrentPlayer: isTurnPhase && state.currentPlayer === p.id,
+        clock: online && clockDeadline && state.currentPlayer === p.id ? { deadline: clockDeadline, now: online.serverNow } : null,
         isDealer: state.dealer === p.id,
         isAway: !!shown && p.id !== 'player' && !!shown.seats[state.order.indexOf(p.id)]?.away,
         ref: (el: HTMLDivElement | null) => { displays.current[p.id] = el; },
@@ -615,11 +630,6 @@ const GameBoard: React.FC<GameBoardProps> = ({ playerName, aiNames, onOpenSettin
         const timer = setTimeout(() => setShowResult(true), 1000 + bursts * 1500);
         return () => clearTimeout(timer);
     }, [isGameOver, state.lastMissa, state.lastBouahed, state.lastAnnouncement, state.eventSeq]);
-    const canPlay = state.phase === GamePhase.PlayerTurn && !isGamePaused && !isPlaying;
-    // Compte à rebours, seulement quand on attend un vrai joueur.
-    const turnSeat = shown?.seats[state.order.indexOf(state.currentPlayer)];
-    const clockDeadline = online && turnSeat?.kind === 'human' && !turnSeat.away && !isPlaying
-        && (state.phase === GamePhase.PlayerTurn || state.phase === GamePhase.AITurn) ? online.latest.deadline : null;
     const available = canPlay
         ? player.potentialAnnouncements.filter(a => !player.claimedAnnouncements.some(c => c.rank === a.rank && c.count === a.count))
         : [];
@@ -673,10 +683,8 @@ const GameBoard: React.FC<GameBoardProps> = ({ playerName, aiNames, onOpenSettin
                     <Table
                         ref={tableRef}
                         cards={state.table}
-                        deckSize={state.deck.length}
                         onTableCardClick={handleCapture}
                         onTableDiscardClick={handleDiscard}
-                        deckRef={deckRef}
                         invisibleCardIds={invisibleCardIds}
                         selectedCard={canPlay ? selectedCard : undefined}
                         canDiscard={canPlay && !!selectedCard && !canSelectedCardCapture}
@@ -687,13 +695,15 @@ const GameBoard: React.FC<GameBoardProps> = ({ playerName, aiNames, onOpenSettin
                             type="button"
                             onClick={e => { e.stopPropagation(); setHistoryOpen(true); }}
                             aria-label={t('history')}
-                            className="mx-auto mt-1 min-h-[36px] max-w-full px-2 text-center text-sm font-bold leading-snug"
+                            className="mx-auto mt-1 min-h-[36px] max-w-full px-7 text-center text-sm tab:px-14 font-bold leading-snug"
                             aria-live="polite"
                         >
                             {state.log[0] && log(state.log[0])}
                         </button>
                     </Table>
-                    {online && clockDeadline && <TurnClock deadline={clockDeadline} now={online.serverNow} mine={state.currentPlayer === 'player'} />}
+                    <div ref={deckRef} data-deck aria-hidden="true" className={`pointer-events-none absolute z-[11] h-[60px] w-[40px] tab:h-[90px] tab:w-[60px] ${DECK_PLACES[dealerPlace]}`}>
+                        {(state.deck.length > 0 || state.phase === GamePhase.DealingAnimation) && <div className="deck h-full w-full rounded-md"><Card isFaceUp={false} size="fill" /></div>}
+                    </div>
                     {leftSeat && <SideSeat {...seatProps(leftSeat)} handRef={handRef(leftSeat.id)} side="left" />}
                     {rightSeat && <SideSeat {...seatProps(rightSeat)} handRef={handRef(rightSeat.id)} side="right" />}
                     {available.length > 0 && (
@@ -711,7 +721,7 @@ const GameBoard: React.FC<GameBoardProps> = ({ playerName, aiNames, onOpenSettin
                 </div>
 
                 <div className="mb-2 mt-3"><Hand ref={handRef('player')} cards={player.hand} isPlayerHand onCardClick={handleCardSelect} selectedCardId={selectedCardId} isPlayerTurn={canPlay} /></div>
-                <PlayerDisplay {...seatProps(player)} />
+                <PlayerDisplay {...seatProps(player)} note={canPlay ? t('yourTurn') : undefined} />
             </div>
 
             {boardRect && animatingCards.map(info => <AnimatedCard key={info.id} {...info} onAnimationEnd={handleCardAnimationEnd} boardRect={boardRect} />)}

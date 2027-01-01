@@ -1,11 +1,12 @@
 import { Announcement, Card, Difficulty, GamePhase, GameState, Player, PlayerId, Rank, Suit } from '../types';
 import { gameReducer, initialState, SEATS } from '../services/gameReducer';
 import { chooseCardToPlay } from '../services/aiPlayer';
+import { TURN_SECONDS } from '../constants';
 
 // Arbitre d'une table en ligne. Ce code tourne sur le serveur : lui seul connaît toutes les cartes.
 // Aucun accès réseau ici ; l'heure est toujours reçue en paramètre, pour pouvoir tout tester.
 
-export const TURN_MS = 20_000;
+export const TURN_MS = TURN_SECONDS * 1000;
 export const BOT_MS = 1_800;
 export const SUMMARY_MS = 20_000;
 const DEAL_MS = 2_500;  // temps laissé à l'animation de la donne
@@ -47,7 +48,7 @@ export type Intent =
   | { type: 'tick' }
   | { type: 'leave' };
 
-export type OnlineErrorCode = 'not_found' | 'full' | 'already_started' | 'not_host' | 'not_seated' | 'illegal' | 'bad_request' | 'busy';
+export type OnlineErrorCode = 'not_found' | 'full' | 'name_taken' | 'already_started' | 'not_host' | 'not_seated' | 'illegal' | 'bad_request' | 'busy';
 export class OnlineError extends Error {
   constructor(public code: OnlineErrorCode) { super(code); }
 }
@@ -75,7 +76,9 @@ export const joinTable = (table: OnlineTable, userId: string, name: string): Onl
   if (table.status !== 'lobby') throw new OnlineError('already_started');
   const free = table.seats.findIndex(s => !s.userId);
   if (free < 0) throw new OnlineError('full');
-  return bump(table, { seats: table.seats.map((s, i) => (i === free ? { userId, name: cleanName(name), away: false } : s)) });
+  const wanted = cleanName(name);
+  if (table.seats.some(s => s.userId && s.name.toLowerCase() === wanted.toLowerCase())) throw new OnlineError('name_taken');
+  return bump(table, { seats: table.seats.map((s, i) => (i === free ? { userId, name: wanted, away: false } : s)) });
 };
 
 const bump = (table: OnlineTable, patch: Partial<OnlineTable>): OnlineTable => ({ ...table, step: null, ...patch, version: table.version + 1 });

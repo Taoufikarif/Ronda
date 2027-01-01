@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { api, ClientError, ClientErrorCode } from '../online/client';
 import { useOnlineTable } from '../online/useOnlineTable';
 import type { TableView } from '../online/table';
@@ -15,7 +15,7 @@ interface OnlineScreenProps {
   onOpenSettings: () => void;
 }
 
-const KNOWN_ERRORS: ClientErrorCode[] = ['not_found', 'full', 'already_started', 'not_seated', 'busy', 'network'];
+const KNOWN_ERRORS: ClientErrorCode[] = ['not_found', 'full', 'name_taken', 'already_started', 'not_seated', 'busy', 'network'];
 const errorKey = (e: unknown): TextKey => {
   const code = e instanceof ClientError ? e.code : 'network';
   return `err_${KNOWN_ERRORS.includes(code) ? code : 'server'}` as TextKey;
@@ -27,7 +27,8 @@ const OnlineScreen: React.FC<OnlineScreenProps> = ({ invitedCode, onExit, onOpen
   const { t } = useText();
   const [view, setView] = useState<TableView | null>(null);
   const [resuming, setResuming] = useState(() => !invitedCode && !!loadPreference('onlineTable'));
-  const [name, setName] = useState(() => loadPreference('playerName') || t('me'));
+  const [name, setName] = useState(() => loadPreference('playerName') ?? '');
+  const nameField = useRef<HTMLInputElement>(null);
   const [size, setSize] = useState(loadPlayerCount);
   const [code, setCode] = useState(invitedCode ?? '');
   const [busy, setBusy] = useState(false);
@@ -52,19 +53,26 @@ const OnlineScreen: React.FC<OnlineScreenProps> = ({ invitedCode, onExit, onOpen
     return () => { active = false; };
   }, [resuming]);
 
-  const open = async (request: () => Promise<TableView>) => {
+  const open = async (request: (name: string) => Promise<TableView>) => {
     if (busy) return;
-    const clean = name.trim() || t('me');
-    savePreference('playerName', clean === t('me') ? '' : clean);
+    const clean = name.trim();
+    // « Moi » ne dit rien aux autres joueurs : chacun doit donner son nom.
+    if (!clean || /^(moi|me)$/i.test(clean)) {
+      setError('err_no_name');
+      nameField.current?.focus();
+      return;
+    }
+    savePreference('playerName', clean);
     setBusy(true);
     setError(null);
     try {
-      const joined = await request();
+      const joined = await request(clean);
       savePreference('onlineTable', joined.id);
       clearInvite();
       setView(joined);
     } catch (e) {
       setError(errorKey(e));
+      if (e instanceof ClientError && e.code === 'name_taken') nameField.current?.focus();
     } finally {
       setBusy(false);
     }
@@ -85,7 +93,7 @@ const OnlineScreen: React.FC<OnlineScreenProps> = ({ invitedCode, onExit, onOpen
     <div className="shade h-full w-full">
       <Modal title={t('online')} onClose={() => { clearInvite(); onExit(); }}>
         <label className="block font-bold">{t('yourName')}
-          <input id="onlineName" value={name} onChange={e => setName(e.target.value)} className={field} maxLength={14} autoComplete="off" />
+          <input id="onlineName" ref={nameField} placeholder={t('namePlaceholder')} value={name} onChange={e => setName(e.target.value)} className={field} maxLength={14} autoComplete="off" />
         </label>
         {error && <p role="alert" className="mt-4 rounded-xl bg-[#7E1626] px-4 py-2 font-bold text-white">{t(error)}</p>}
 
@@ -97,11 +105,11 @@ const OnlineScreen: React.FC<OnlineScreenProps> = ({ invitedCode, onExit, onOpen
                 <button key={n} type="button" data-size={n} aria-pressed={n === size} onClick={() => { setSize(n); savePreference('playerCount', String(n)); }} className="choice display !text-2xl" style={{ minHeight: 48 }}>{n}</button>
               ))}
             </div>
-            <button type="button" data-create disabled={busy} onClick={() => open(() => api.create(size, name.trim() || t('me')))} className="btn btn-main mt-3 w-full disabled:opacity-60">{t(busy ? 'reconnecting' : 'createTable')}</button>
+            <button type="button" data-create disabled={busy} onClick={() => open(clean => api.create(size, clean))} className="btn btn-main mt-3 w-full disabled:opacity-60">{t(busy ? 'reconnecting' : 'createTable')}</button>
           </section>
         )}
 
-        <form className="mt-4 rounded-2xl bg-black/20 p-4" onSubmit={e => { e.preventDefault(); open(() => api.join(code, name.trim() || t('me'))); }}>
+        <form className="mt-4 rounded-2xl bg-black/20 p-4" onSubmit={e => { e.preventDefault(); open(clean => api.join(code, clean)); }}>
           <h3 className="display mb-2 text-xl text-[var(--color-accent)]">{t('joinTable')}</h3>
           <label className="block font-bold">{t('tableCode')}
             <input

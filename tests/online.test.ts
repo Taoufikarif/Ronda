@@ -45,6 +45,13 @@ describe('Salon', () => {
     expect(code(() => joinTable(t, 'u9', 'X'))).toBe('full');
     expect(joinTable(t, 'u1', 'X')).toBe(t); // déjà assis
   });
+
+  it('refuse deux joueurs avec le même nom', () => {
+    const t = createTable('t', 'ABCD', 3, 'u0', 'Samir');
+    expect(code(() => joinTable(t, 'u1', ' samir '))).toBe('name_taken');
+    expect(joinTable(t, 'u1', 'Sami').seats[1].name).toBe('Sami');
+  });
+
   it('seul le créateur commence ; on ne rejoint plus une partie lancée', () => {
     expect(code(() => applyIntent(lobby(3, 2), 'u1', { type: 'start', botName: 'IA' }, 0))).toBe('not_host');
     expect(code(() => joinTable(start(3, 2), 'u5', 'X'))).toBe('already_started');

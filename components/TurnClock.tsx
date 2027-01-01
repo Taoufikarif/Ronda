@@ -1,10 +1,14 @@
 import React, { useEffect, useState } from 'react';
+import { TURN_SECONDS } from '../constants';
 import { useText } from '../i18n';
 
-const TURN_SECONDS = 20;
+export interface Clock { deadline: number; now: () => number }
 
-/** Temps restant pour jouer ; devient rouge pendant les 5 dernières secondes. */
-const TurnClock: React.FC<{ deadline: number; now: () => number; mine: boolean }> = ({ deadline, now, mine }) => {
+const R = 17.5;
+const LENGTH = 2 * Math.PI * R;
+
+/** Remplace l'étoile du joueur dont c'est le tour ; devient rouge pendant les 5 dernières secondes. */
+const TurnClock: React.FC<Clock & { className: string }> = ({ deadline, now, className }) => {
   const { t } = useText();
   const [left, setLeft] = useState(() => deadline - now());
   useEffect(() => {
@@ -15,14 +19,17 @@ const TurnClock: React.FC<{ deadline: number; now: () => number; mine: boolean }
   }, [deadline, now]);
 
   const seconds = Math.min(TURN_SECONDS, Math.max(0, Math.ceil(left / 1000)));
-  const urgent = seconds <= 5;
+  const color = seconds <= 5 ? '#FF5A4A' : 'var(--color-accent)';
   return (
-    <div className="pointer-events-none absolute left-1/2 top-0 z-20 flex h-7 -translate-x-1/2 items-center gap-2 rounded-full bg-[var(--color-ui-primary)] px-3 text-[var(--color-text-primary)] ring-2 ring-[var(--color-accent)]" role="timer" aria-label={t('seconds', { n: seconds })}>
-      <div className="h-2 w-16 overflow-hidden rounded-full bg-black/40">
-        <div className="h-full rounded-full" style={{ width: `${(seconds / TURN_SECONDS) * 100}%`, background: urgent ? '#FF5A4A' : 'var(--color-accent)', transition: 'width .25s linear' }} />
-      </div>
-      <span className={`display text-lg ${mine && urgent ? 'animate-pulse text-[#FF8A7D]' : ''}`}>{seconds}</span>
-    </div>
+    <svg viewBox="0 0 40 40" className={`shrink-0 ${className}`} role="timer" aria-label={t('seconds', { n: seconds })}>
+      <circle cx="20" cy="20" r="20" fill="var(--color-ui-primary)" />
+      <circle cx="20" cy="20" r={R} fill="none" stroke="rgba(0,0,0,.35)" strokeWidth="3.5" />
+      <circle
+        cx="20" cy="20" r={R} fill="none" stroke={color} strokeWidth="3.5" strokeLinecap="round" transform="rotate(-90 20 20)"
+        strokeDasharray={LENGTH} strokeDashoffset={LENGTH * (1 - seconds / TURN_SECONDS)} style={{ transition: 'stroke-dashoffset .3s linear' }}
+      />
+      <text x="20" y="26" textAnchor="middle" fontSize="17" fontWeight="700" fill={seconds <= 5 ? '#FF8A7D' : '#fff'}>{seconds}</text>
+    </svg>
   );
 };
 
