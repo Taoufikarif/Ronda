@@ -1,13 +1,14 @@
 import React from 'react';
 import { cardFileUrl, useCardSet } from '../cardSets';
-import { useText } from '../i18n';
+import { Lang, suitName, useText } from '../i18n';
+import { Suit } from '../types';
 import Modal from './Modal';
 
-interface Section { title: string; cards?: string[]; captions?: string[]; items: string[] }
+interface Section { title: string; cards?: string[]; captions?: Suit[]; items: string[] }
 
-const SUITS = { cards: ['oros_1', 'bastos_1', 'copas_1', 'espadas_1'], captions: ['Dheb', 'Khel', 'Copas', 'Sbada'] };
+const SUITS = { cards: ['oros_1', 'bastos_1', 'copas_1', 'espadas_1'], captions: [Suit.Coins, Suit.Clubs, Suit.Cups, Suit.Swords] };
 
-const RULES: Record<'fr' | 'en', Section[]> = {
+const RULES: Record<Lang, Section[]> = {
   fr: [
     { title: 'Le but', items: ['Arriver le premier à 41 points, en prenant des cartes et en faisant des annonces.'] },
     { title: 'Les 40 cartes', ...SUITS, items: ['Quatre familles, numérotées 1 à 7, puis 10 (Sota), 11 (Cabal) et 12 (Rey). Il n’y a ni 8 ni 9 : après le 7 vient le 10.'] },
@@ -30,6 +31,17 @@ const RULES: Record<'fr' | 'en', Section[]> = {
     { title: 'The last hand (L9a3a)', cards: ['oros_12', 'oros_1'], items: ['The last player to capture takes the remaining cards.', 'If that is not the dealer, that player scores 5 points.', 'If the dealer finishes with a Rey: 5 points for the dealer.', 'If the dealer finishes with an As: 5 points for each opponent.'] },
     { title: 'Counting cards', items: ['At the end of the round, each card taken beyond 20 with two players, 13 with three or 10 with four is worth 1 point.', 'Example with two: 25 cards score 5 points.'] },
   ],
+  ar: [
+    { title: 'الهدف', items: ['تكون نتا اللول لي يوصل ل 41 نقطة: كول الكارطات وعيّط الروندات.'] },
+    { title: '40 كارطة', ...SUITS, items: ['ربعة ديال الأنواع، من 1 حتى ل 7، ومن بعد 10 (السوطة)، 11 (الكابال) و 12 (الراي). ما كاينش 8 و 9: من بعد 7 كتجي 10.'] },
+    { title: 'التفريقة', items: ['كيلعبو 2، 3 ولا 4، كل واحد على راسو، فاتجاه عقارب الساعة. كيبدا لي من بعد لي كيفرق.', '2 د اللعابة: 4 كارطات فكل تفريقة، والزربية خاوية فالبدية.', '3 د اللعابة: 4 كارطات فالزربية، ومن بعد 3 كارطات فكل تفريقة.', '4 د اللعابة: 4 كارطات فالتفريقة اللولة والزربية خاوية، ومن بعد 3 كارطات فكل تفريقة.'] },
+    { title: 'كيفاش تاكل', cards: ['copas_2', 'oros_2', 'espadas_3', 'bastos_4'], items: ['لعب كارطة بحال شي وحدة فالزربية: كتاكلهم بجوج.', 'كتاكل حتى لي تابعينها. ب 2 كتجمع 2، 3 و 4.', 'إلا ما كانت حتى وحدة بحالها، الكارطة ديالك كتبقى فالزربية.'] },
+    { title: 'روندا و طرينگا', cards: ['oros_5', 'copas_5', 'espadas_5'], items: ['روندا، جوج كارطات بحال بحال فيدك: نقطة.', 'طرينگا، تلاتة بحال بحال فيدك: 5 نقط.', 'عيّط قبل ما تلعب الكارطة اللولة ديالك فالتفريقة. من بعد، مشات عليك.', 'الكارطة لي عيّطتي عليها كتبقى سر. كتبان غير إلا عيّط شي واحد آخر.', 'إلا عيّطو بزاف، لي عندو الكبيرة كياخد النقط كاملين. الطرينگا كتغلب الروندا، ومن بعد الكارطة الكبيرة هي لي كتربح.', 'إلا كانو بحال بحال، كل واحد كيبقى بنقطو.'] },
+    { title: 'بواحد، بخمسة، بعشرة', cards: ['oros_5', 'copas_5', 'espadas_5', 'bastos_5'], items: ['بواحد: كتاكل الكارطة لي يالاه حطها لي قبل منك. نقطة.', 'بخمسة، ب 3 ولا 4 د اللعابة: لي من بعد كيلعب حتى هو نفس الكارطة. كياخد كلشي وكيربح 5 نقط، ولي دار بواحد كتمشي ليه النقطة.', 'بعشرة، ب 4 د اللعابة: اللخر حتى هو عندو نفس الكارطة. كياخد كلشي وكيربح 10 نقط.'] },
+    { title: 'ميسة، بجوج', items: ['ميسة: كتخوي الزربية. نقطة.', 'بجوج: كتدير بواحد وميسة بنفس الكارطة. 2 نقط.'] },
+    { title: 'القاعة (آخر لعبة)', cards: ['oros_12', 'oros_1'], items: ['اللخر لي كلا كيجمع الكارطات لي بقاو.', 'إلا ماشي هو لي كيفرق، كيربح 5 نقط.', 'إلا لي كيفرق سالا ب الراي: 5 نقط ليه.', 'إلا لي كيفرق سالا ب لاص: 5 نقط لكل واحد من الخصوم.'] },
+    { title: 'حساب الكارطات', items: ['فآخر الجولة، كل كارطة فوق 20 (2 د اللعابة)، 13 (3 د اللعابة) ولا 10 (4 د اللعابة) بنقطة.', 'مثال ب 2 د اللعابة: ب 25 كارطة كتربح 5 نقط.'] },
+  ],
 };
 
 const TutorialModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
@@ -46,7 +58,7 @@ const TutorialModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
                 {section.cards.map((file, i) => (
                   <figure key={file} className="w-16 text-center text-sm">
                     <img src={cardFileUrl(cardSet, file)} alt="" className="aspect-[2/3] w-full rounded-md object-cover" />
-                    {section.captions && <figcaption>{section.captions[i]}</figcaption>}
+                    {section.captions && <figcaption>{suitName(section.captions[i], lang)}</figcaption>}
                   </figure>
                 ))}
               </div>

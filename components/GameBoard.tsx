@@ -13,7 +13,8 @@ import Card from './Card';
 import Confetti from './Confetti';
 import Vignette, { VignetteInfo } from './Vignette';
 import { saveGame, clearSavedGame } from '../services/storage';
-import { rankName, useText } from '../i18n';
+import { EventName, eventName, rankName, useText } from '../i18n';
+import { play, Sound } from '../services/sound';
 import { starPoints } from '../patterns';
 import type { OnlineLink } from '../online/useOnlineTable';
 import type { TableView } from '../online/table';
@@ -22,9 +23,9 @@ import { Clock, useSecondsLeft } from './TurnClock';
 // --- Animation Component ---
 // Tailles des cartes (en pixels), identiques à celles de Card.tsx.
 const MATCHES = {
-    2: { title: 'Bouahed', points: 1 },
-    3: { title: 'Bkhamsa', points: 5 },
-    4: { title: 'Baachra', points: 10 },
+    2: { title: 'Bouahed', points: 1, sound: 'bouahed' },
+    3: { title: 'Bkhamsa', points: 5, sound: 'bkhamsa' },
+    4: { title: 'Baachra', points: 10, sound: 'baachra' },
 } as const;
 
 const cardSizes = () => window.matchMedia('(min-width: 640px) and (min-height: 760px)').matches
@@ -122,7 +123,7 @@ const dealing = (target: GameState): GameState => ({
 
 const GameBoard: React.FC<GameBoardProps> = ({ playerName, aiNames, onOpenSettings, onBackToMenu, initialGameState, difficulty, startScore = 0, online }) => {
     // If initialGameState is provided (resuming), use it. Otherwise use default initialState.
-    const { t, log } = useText();
+    const { t, log, lang, dir } = useText();
     const [historyOpen, setHistoryOpen] = useState(false);
     const [quitAsk, setQuitAsk] = useState(false);
     const isOnline = !!online;
@@ -213,8 +214,10 @@ const GameBoard: React.FC<GameBoardProps> = ({ playerName, aiNames, onOpenSettin
         if (newMatch) lastShownBouahedId.current = newMatch.id;
         if (newMissa) lastShownMissaId.current = newMissa.id;
 
-        const match = !newMatch ? null : newMissa ? { title: 'B’Zouje', points: 2 } : MATCHES[newMatch.count ?? 2];
-        setMoveVignette({ id: event.id, title: 'Missa', points: 1, ...match, lines: [event.announcer] });
+        const { title, points, sound }: { title: EventName; points: number; sound: Sound } = !newMatch ? { title: 'Missa', points: 1, sound: 'missa' }
+            : newMissa ? { title: 'B’Zouje', points: 2, sound: 'zouje' } : MATCHES[newMatch.count ?? 2];
+        setMoveVignette({ id: event.id, title, points, lines: [event.announcer] });
+        play(sound, 0.15);
         setIsGamePaused(true);
         const timer = window.setTimeout(() => {
             setMoveVignette(null);
@@ -229,6 +232,7 @@ const GameBoard: React.FC<GameBoardProps> = ({ playerName, aiNames, onOpenSettin
 
         if (state.lastAnnouncement?.id && state.lastAnnouncement.id !== lastShownAnnouncementId.current) {
             lastShownAnnouncementId.current = state.lastAnnouncement.id;
+            play(state.lastAnnouncement.type === 'Tringa' ? 'tringa' : 'ronda');
             
             setIsGamePaused(true);
             pauseTimer = window.setTimeout(() => {
@@ -257,6 +261,7 @@ const GameBoard: React.FC<GameBoardProps> = ({ playerName, aiNames, onOpenSettin
         const endTargetRect = displays.current[playerId]?.getBoundingClientRect();
 
         if (!boardRect || !endTargetRect) return;
+        play('take', 0.08);
 
         // Bkhamsa et Baachra : les cartes reprises partent de la place du joueur précédent.
         const victimRect = stolen && displays.current[stolen.from]?.getBoundingClientRect();
@@ -316,6 +321,7 @@ const GameBoard: React.FC<GameBoardProps> = ({ playerName, aiNames, onOpenSettin
         const tableRect = tableRef.current?.getBoundingClientRect();
 
         if (!boardRect || !startRect || !tableRect) return;
+        play('place', 0.42);
 
         const endRectProps = {
             top: tableRect.top + (tableRect.height / 2) - (startRect.height / 2),
@@ -487,6 +493,7 @@ const GameBoard: React.FC<GameBoardProps> = ({ playerName, aiNames, onOpenSettin
                     const x = area.left + area.width / 2 + (isSide ? 0 : offset * step);
                     const y = (isPlayer ? area.bottom - final[1] / 2 : area.top + area.height / 2) + (isSide ? offset * 10 : 0);
                     timers.push(window.setTimeout(() => {
+                        play('deal');
                         setAnimatingDealCards(prev => [...prev, {
                             id: `deal-${id}-${card.id}`,
                             card,
@@ -584,11 +591,14 @@ const GameBoard: React.FC<GameBoardProps> = ({ playerName, aiNames, onOpenSettin
     const turnSeat = shown?.seats[state.order.indexOf(state.currentPlayer)];
     const clockDeadline = online && turnSeat?.kind === 'human' && !turnSeat.away && !isPlaying
         && (state.phase === GamePhase.PlayerTurn || state.phase === GamePhase.AITurn) ? online.latest.deadline : null;
+    // En ligne, une note prévient que c'est à soi ; contre l'IA, le tour revient trop vite pour ça.
+    useEffect(() => { if (canPlay && isOnline) play('turn'); }, [canPlay, isOnline]);
+    useEffect(() => { if (state.phase === GamePhase.RoundSummary) play('round'); }, [state.phase]);
     const isTurnPhase = state.phase === GamePhase.PlayerTurn || state.phase === GamePhase.AITurn || state.phase === GamePhase.TurnTransition;
     const seatProps = (p: typeof player) => ({
         player: p,
         isCurrentPlayer: isTurnPhase && state.currentPlayer === p.id,
-        clock: online && clockDeadline && state.currentPlayer === p.id ? { deadline: clockDeadline, now: online.serverNow } : null,
+        clock: online && clockDeadline && state.currentPlayer === p.id ? { deadline: clockDeadline, now: online.serverNow, mine: p.id === 'player' } : null,
         isDealer: state.dealer === p.id,
         isAway: !!online?.latest.seats[state.order.indexOf(p.id)]?.away && !isGameOver,
         ref: (el: HTMLDivElement | null) => { displays.current[p.id] = el; },
@@ -611,6 +621,7 @@ const GameBoard: React.FC<GameBoardProps> = ({ playerName, aiNames, onOpenSettin
         const timer = setTimeout(() => setShowResult(true), 1000 + bursts * 1500);
         return () => clearTimeout(timer);
     }, [isGameOver, state.lastMissa, state.lastBouahed, state.lastAnnouncement, state.eventSeq]);
+    useEffect(() => { if (showResult) play(playerWon ? 'win' : 'lose'); }, [showResult]); // eslint-disable-line react-hooks/exhaustive-deps
     const available = canPlay
         ? player.potentialAnnouncements.filter(a => !player.claimedAnnouncements.some(c => c.rank === a.rank && c.count === a.count))
         : [];
@@ -619,7 +630,7 @@ const GameBoard: React.FC<GameBoardProps> = ({ playerName, aiNames, onOpenSettin
             id: announcementAnimation.id,
             title: announcementAnimation.type,
             ...(announcementAnimation.revealed
-                ? { lines: announcementAnimation.revealed.map(r => `${r.name} : ${r.type} ${rankName(r.rank)}`) }
+                ? { lines: announcementAnimation.revealed.map(r => `${r.name} : ${eventName(r.type, lang)} ${rankName(r.rank, lang)}`) }
                 : { lines: [announcementAnimation.announcer], points: announcementAnimation.type === 'Tringa' ? 5 : 1 }),
         }
         : moveVignette;
@@ -680,11 +691,12 @@ const GameBoard: React.FC<GameBoardProps> = ({ playerName, aiNames, onOpenSettin
                             aria-label={t('history')}
                             className="mx-auto mt-1 min-h-[36px] max-w-full px-7 text-center text-sm tab:px-14 font-bold leading-snug"
                             aria-live="polite"
+                            dir={dir}
                         >
                             {state.log[0] && log(state.log[0])}
                         </button>
                         {absents.length > 0 && state.phase !== GamePhase.RoundSummary && (
-                            <p role="status" data-absent className="mx-auto mb-1 max-w-[290px] rounded-xl bg-[var(--color-ui-primary)] px-3 py-1.5 text-center text-[13px] font-bold leading-snug text-[var(--color-text-primary)] ring-1 ring-[var(--color-accent)]">
+                            <p dir={dir} role="status" data-absent className="mx-auto mb-1 max-w-[290px] rounded-xl bg-[var(--color-ui-primary)] px-3 py-1.5 text-center text-[13px] font-bold leading-snug text-[var(--color-text-primary)] ring-1 ring-[var(--color-accent)]">
                                 {absents.map(s => t(s.left ? 'hasLeft' : 'isAway', { name: s.name })).join(' ')}
                             </p>
                         )}
@@ -699,7 +711,7 @@ const GameBoard: React.FC<GameBoardProps> = ({ playerName, aiNames, onOpenSettin
                             {available.map(a => {
                                 const type = a.count === 3 ? 'Tringa' : 'Ronda';
                                 return (
-                                    <button key={`${a.rank}-${a.count}`} data-announce={type} onClick={() => handleAnnounce(a)} className="btn btn-main text-base">
+                                    <button key={`${a.rank}-${a.count}`} data-announce={type} dir={dir} onClick={() => handleAnnounce(a)} className="btn btn-main text-base">
                                         {t('announceBtn', { type, rank: a.rank })}
                                     </button>
                                 );
@@ -717,7 +729,7 @@ const GameBoard: React.FC<GameBoardProps> = ({ playerName, aiNames, onOpenSettin
 
             {vignette && (
                 <div className="pointer-events-none absolute inset-0 z-50 grid place-items-center" role="status">
-                    <Vignette key={vignette.id} title={vignette.title} lines={vignette.lines} points={vignette.points} />
+                    <Vignette key={vignette.id} title={eventName(vignette.title as EventName, lang)} lines={vignette.lines} points={vignette.points} />
                 </div>
             )}
 
@@ -725,7 +737,7 @@ const GameBoard: React.FC<GameBoardProps> = ({ playerName, aiNames, onOpenSettin
                 <p role="status" className="absolute inset-x-0 top-12 z-30 mx-auto w-fit rounded-full bg-black/80 px-4 py-1 text-sm font-bold">{t('reconnecting')}</p>
             )}
             {online?.latest.seats[0].away && !isGameOver && (
-                <div className="absolute inset-x-0 bottom-20 z-30 mx-auto grid w-fit gap-2 rounded-2xl p-4 text-center panel">
+                <div dir={dir} className="absolute inset-x-0 bottom-20 z-30 mx-auto grid w-fit gap-2 rounded-2xl p-4 text-center panel">
                     <p className="font-bold">{t('youAreAway')}</p>
                     <p className="max-w-[270px] text-sm">{t('awayWarning')}</p>
                     <button onClick={() => { online.send({ type: 'back' }).catch(() => online.resync()); }} className="btn btn-main">{t('imBack')}</button>

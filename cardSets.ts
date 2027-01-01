@@ -3,9 +3,9 @@ import { Card, Suit } from './types';
 
 // Jeux de cartes disponibles. Les images sont dans assets/cards/<id>/.
 export const CARD_SETS = [
-  { id: 'traditional', name: { fr: 'Traditionnel', en: 'Traditional' } },
-  { id: 'color', name: { fr: 'Moderne couleur', en: 'Modern colour' } },
-  { id: 'cream', name: { fr: 'Moderne crème', en: 'Modern cream' } },
+  { id: 'traditional', name: { fr: 'Traditionnel', en: 'Traditional', ar: 'تقليدية' } },
+  { id: 'color', name: { fr: 'Moderne couleur', en: 'Modern colour', ar: 'عصرية ملونة' } },
+  { id: 'cream', name: { fr: 'Moderne crème', en: 'Modern cream', ar: 'عصرية كريم' } },
 ] as const;
 
 export type CardSetId = (typeof CARD_SETS)[number]['id'];

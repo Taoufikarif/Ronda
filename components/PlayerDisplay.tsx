@@ -41,7 +41,7 @@ const ScoreFlash: React.FC<{ player: Player; className: string }> = ({ player, c
 
 /** « L'IA » donne I, « IA 2 » donne 2. */
 const initialOf = (name: string): string =>
-  name.match(/\d$/)?.[0] ?? Array.from(name.replace(/^l['’]/i, ''))[0]?.toUpperCase() ?? '';
+  name.match(/\d$/)?.[0] ?? Array.from(name.replace(/^(l['’]|ال)/i, ''))[0]?.toUpperCase() ?? '';
 
 /** L'étoile du joueur ; « IA » quand elle joue à la place d'un absent. */
 const Avatar: React.FC<{ player: Player; active: boolean; className: string; aiLabel?: string }> = ({ player, active, className, aiLabel }) => (
@@ -60,13 +60,13 @@ const gold = (active: boolean) => (active ? '' : 'text-[var(--color-accent)]');
 
 /** Bandeau horizontal : le joueur, et l'adversaire d'en face. */
 const PlayerDisplay: React.FC<PlayerDisplayProps & { ref?: React.Ref<HTMLDivElement> }> = ({ player, isCurrentPlayer, isDealer, isAway, clock, note, ref }) => {
-  const { t } = useText();
+  const { t, dir } = useText();
   return (
     <div ref={ref} data-seat={player.id} className={`relative mx-auto flex h-[46px] w-full max-w-sm items-center gap-2.5 rounded-full pl-1 pr-4 transition-colors duration-300 ${isCurrentPlayer ? 'on-turn' : ''}`} style={frame(isCurrentPlayer)}>
       {clock ? <TurnClock {...clock} className="-my-2 -ml-1 h-[58px] w-[58px]" /> : <Avatar player={player} active={isCurrentPlayer} className="h-10 w-10" aiLabel={isAway ? t('aiShort') : undefined} />}
       <div className="min-w-0 flex-1 leading-tight">
         <div className="truncate font-bold">{player.name}</div>
-        <div className={`truncate text-[13px] ${soft(isCurrentPlayer)}`}>
+        <div dir={dir} className={`truncate text-left text-[13px] ${soft(isCurrentPlayer)}`}>
           {note && <b>{note} · </b>}{isAway && <b>{t('absentPlays')} · </b>}{player.captured.length} {t('captured')}{isDealer && ` · ${t('dealer')}`}
         </div>
       </div>
@@ -87,7 +87,7 @@ interface SideSeatProps extends PlayerDisplayProps {
 
 /** Joueur assis à gauche ou à droite du tapis (parties à 3 et 4). */
 export const SideSeat: React.FC<SideSeatProps> = ({ player, isCurrentPlayer, isDealer, isAway, clock, side, ref, handRef }) => {
-  const { t } = useText();
+  const { t, dir } = useText();
   return (
     <div
       ref={ref}
@@ -103,7 +103,7 @@ export const SideSeat: React.FC<SideSeatProps> = ({ player, isCurrentPlayer, isD
         <span className={`display text-2xl tab:text-4xl ${gold(isCurrentPlayer)}`}>{player.score}</span>
         <ScoreFlash player={player} className={`top-0 text-2xl ${side === 'left' ? 'left-full ml-4' : 'right-full mr-4'}`} />
       </div>
-      <div className={`text-[13px] ${soft(isCurrentPlayer)}`}>{player.captured.length} {t('captured')}</div>
+      <div dir={dir} className={`text-[13px] ${soft(isCurrentPlayer)}`}>{player.captured.length} {t('captured')}</div>
       <div ref={handRef} className="mt-1.5 flex h-[74px] flex-col items-center tab:h-[116px]">
         {player.hand.map((card, i) => (
           <div key={card.id} className={i ? '-mt-[31px] tab:-mt-[50px]' : ''}><Card card={card} isFaceUp={false} size="tiny" /></div>

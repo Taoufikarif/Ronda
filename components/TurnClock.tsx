@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { TURN_SECONDS } from '../constants';
 import { useText } from '../i18n';
+import { play } from '../services/sound';
 
-export interface Clock { deadline: number; now: () => number }
+export interface Clock { deadline: number; now: () => number; mine?: boolean }
 
 const R = 17.5;
 const LENGTH = 2 * Math.PI * R;
@@ -20,9 +21,10 @@ export const useSecondsLeft = ({ deadline, now }: Clock): number => {
 };
 
 /** Remplace l'étoile du joueur dont c'est le tour ; devient rouge pendant les 5 dernières secondes. */
-const TurnClock: React.FC<Clock & { className: string }> = ({ deadline, now, className }) => {
+const TurnClock: React.FC<Clock & { className: string }> = ({ deadline, now, mine, className }) => {
   const { t } = useText();
   const seconds = Math.min(TURN_SECONDS, useSecondsLeft({ deadline, now }));
+  useEffect(() => { if (mine && seconds > 0 && seconds <= 5) play('tick'); }, [mine, seconds]);
   const color = seconds <= 5 ? '#FF5A4A' : 'var(--color-accent)';
   return (
     <svg viewBox="0 0 40 40" className={`shrink-0 ${className}`} role="timer" aria-label={t('seconds', { n: seconds })}>

@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Theme, themes } from '../themes';
 import { CARD_SETS, CardSetId, cardFileUrl } from '../cardSets';
 import { Lang, LANGUAGES, useText } from '../i18n';
+import { isSoundOn, setSoundOn } from '../services/sound';
 import Modal from './Modal';
 
 interface SettingsModalProps {
@@ -17,8 +18,17 @@ const heading = 'mb-2 mt-5 text-base font-bold text-[var(--color-text-secondary)
 
 const SettingsModal: React.FC<SettingsModalProps> = ({ onClose, currentTheme, onThemeChange, cardSet, onCardSetChange, onLangChange }) => {
   const { t, lang } = useText();
+  const [sound, setSound] = useState(isSoundOn);
+  const changeSound = (on: boolean) => { setSoundOn(on); setSound(on); };
   return (
     <Modal title={t('settings')} onClose={onClose}>
+      <h3 className={heading}>{t('sound')}</h3>
+      <div className="grid grid-cols-2 gap-2">
+        {[true, false].map(on => (
+          <button key={String(on)} data-sound={on ? 'on' : 'off'} aria-pressed={sound === on} onClick={() => changeSound(on)} className="choice" style={{ minHeight: 44 }}>{t(on ? 'soundOn' : 'soundOff')}</button>
+        ))}
+      </div>
+
       <h3 className={heading}>{t('ambience')}</h3>
       <div className="grid grid-cols-2 gap-2">
         {themes.map(theme => (
@@ -42,7 +52,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ onClose, currentTheme, on
       </div>
 
       <h3 className={heading}>{t('language')}</h3>
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-3 gap-2">
         {LANGUAGES.map(l => (
           <button key={l.id} lang={l.id} aria-pressed={lang === l.id} onClick={() => onLangChange(l.id)} className="choice" style={{ minHeight: 44 }}>{l.name}</button>
         ))}

@@ -4,6 +4,7 @@ import { LogEntry, Rank, Suit } from './types';
 // Tous les textes du jeu. Pour ajouter une langue : ajouter un dictionnaire ici.
 export const LANGUAGES = [
   { id: 'fr', name: 'Français' },
+  { id: 'ar', name: 'الدارجة' },
   { id: 'en', name: 'English' },
 ] as const;
 export type Lang = (typeof LANGUAGES)[number]['id'];
@@ -21,7 +22,7 @@ const fr = {
   yourName: 'Ton nom', namePlaceholder: 'Écris ton nom', err_no_name: 'Écris ton nom pour que les autres te reconnaissent.', err_name_taken: 'Ce nom est déjà pris à cette table. Choisis-en un autre.', aiName: 'Nom de l’adversaire', me: 'Moi', ai: 'L’IA', aiNumbered: 'IA {n}', playerCount: 'Nombre de joueurs', playersInfo: 'Chacun joue pour soi.', stealHere: 'Touche le tapis : {type} !', newGame: 'Nouvelle partie', start: 'Commencer',
   levelEasy: 'Facile', levelMedium: 'Moyen', levelHard: 'Difficile',
   levelEasyInfo: 'Pour apprendre : l’IA joue sans prévoir la suite.', levelMediumInfo: 'L’IA réfléchit, mais fait encore des erreurs.', levelHardInfo: 'L’IA compte les cartes, déduit ta main et calcule toute la donne.',
-  ambience: 'Ambiance', cards: 'Cartes', language: 'Langue',
+  ambience: 'Ambiance', cards: 'Cartes', language: 'Langue', sound: 'Son', soundOn: 'Activé', soundOff: 'Coupé',
   points: 'points', captured: 'cartes', dealer: 'Donne', deck: 'Paquet', discardHere: 'Touche le tapis pour poser ta carte', emptyTable: 'Tapis vide',
   yourTurn: 'À toi de jouer', announceBtn: 'Annoncer {type} {rank}',
   roundOver: 'Fin de la manche', nextRound: 'Manche suivante', quit: 'Quitter', quitAsk: 'Quitter la partie ?', quitInfo: 'Le score de cette partie sera perdu.', keepPlaying: 'Continuer à jouer', yesQuit: 'Oui, quitter',
@@ -55,7 +56,7 @@ const en: typeof fr = {
   yourName: 'Your name', namePlaceholder: 'Type your name', err_no_name: 'Type your name so the others can recognise you.', err_name_taken: 'This name is already taken at this table. Choose another one.', aiName: 'Opponent’s name', me: 'Me', ai: 'AI', aiNumbered: 'AI {n}', playerCount: 'Number of players', playersInfo: 'Every player for themselves.', stealHere: 'Tap the table: {type}!', newGame: 'New game', start: 'Start',
   levelEasy: 'Easy', levelMedium: 'Medium', levelHard: 'Hard',
   levelEasyInfo: 'For learning: the AI plays without thinking ahead.', levelMediumInfo: 'The AI thinks, but still makes mistakes.', levelHardInfo: 'The AI counts cards, guesses your hand and works out the whole deal.',
-  ambience: 'Style', cards: 'Cards', language: 'Language',
+  ambience: 'Style', cards: 'Cards', language: 'Language', sound: 'Sound', soundOn: 'On', soundOff: 'Off',
   points: 'points', captured: 'cards', dealer: 'Dealer', deck: 'Deck', discardHere: 'Tap the table to play your card', emptyTable: 'Table is empty',
   yourTurn: 'Your turn', announceBtn: 'Announce {type} {rank}',
   roundOver: 'Round complete', nextRound: 'Next round', quit: 'Quit', quitAsk: 'Quit this game?', quitInfo: 'The score of this game will be lost.', keepPlaying: 'Keep playing', yesQuit: 'Yes, quit',
@@ -75,29 +76,76 @@ const en: typeof fr = {
   log_cards: '{name}: {n} cards taken, +{points}', log_cardsTie: 'Nobody has more than {n} cards: no points',
 };
 
-const DICTIONARIES: Record<Lang, typeof fr> = { fr, en };
+// Darija marocaine. Une partie : طرح ; une manche : جولة ; une donne : تفريقة ; le tapis : الزربية.
+const ar: typeof fr = {
+  tagline: 'لعبة الكارطة المغربية',
+  playOnline: 'لعب أونلاين', online: 'أونلاين', createTable: 'صاوب طبلة', joinTable: 'دخل لطبلة', join: 'دخل', tableCode: 'كود الطبلة',
+  waitingRoom: 'كنتسناو اللعابة', shareCode: 'عطي هاد الكود لصحابك', invite: 'عيّط لصحابك', copied: 'الرابط تنسخ', inviteText: 'أجي تلعب معايا الروندا! الكود: {code}',
+  freeSeat: 'بلاصة خاوية', you: 'نتا', host: 'مول الطبلة', startWithBots: 'بدا مع {n} روبو', waitingHost: 'كنتسناو مول الطبلة', waitingOthers: 'كنتسناو لخرين…', leaveTable: 'خرج من الطبلة',
+  rematch: 'طرح آخر', reconnecting: 'كيتكونيكطا…', youAreAway: 'الروبو كيلعب فبلاصتك', awayWarning: 'رجع قبل ما تسالي الجولة، ولا غادي تخسر بالانسحاب.', isAway: '{name} غايب: روبو ساهل كيلعب فبلاصتو حتى تسالي الجولة.', hasLeft: '{name} خرج: روبو ساهل كيلعب فبلاصتو حتى تسالي الجولة.', absentPlays: 'غايب، الروبو كيلعب', aiPlays: 'روبو', aiShort: 'روبو', waitingAbsent: '{name} غايب. إلا ما رجعش ف {n} ثانية، غادي يخسر بالانسحاب والطرح يسالي.', forfeit: 'انسحاب', forfeitInfo: '{name} خسر بالانسحاب.', forfeitYou: 'ما كنتيش حاضر ملي سالات الجولة: خسرتي بالانسحاب.', log_forfeit: '{name} خسر بالانسحاب', imBack: 'أنا رجعت', away: 'غايب', botName: 'روبو', seconds: '{n} ث', connecting: 'كنتكونيكطاو مع السيرفور…',
+  quitOnlineInfo: 'روبو ساهل غادي يلعب فبلاصتك. تقدر ترجع بالكود {code} قبل ما تسالي الجولة، ولا غادي تخسر بالانسحاب.',
+  err_not_found: 'ما كايناش شي طبلة بهاد الكود. تأكد منو مع صاحبك.', err_full: 'هاد الطبلة عامرة.', err_already_started: 'هاد الطرح بدا من قبل.', err_not_seated: 'ما بقيتيش فهاد الطبلة.', err_busy: 'السيرفور مشغول. عاود جرب.', err_network: 'ما كاينش الكونيكسيون. شوف الأنترنيت ديالك وعاود جرب.', err_server: 'كاين مشكل فالسيرفور. عاود جرب من بعد شوية.',
+  play: 'لعب', rules: 'القوانين', level: 'المستوى', style: 'الستيل', about: 'على اللعبة',
+  close: 'سد', back: 'رجع للقائمة', settings: 'الإعدادات', history: 'آش وقع فالطرح',
+  yourName: 'سميتك', namePlaceholder: 'كتب سميتك', err_no_name: 'كتب سميتك باش يعرفوك لخرين.', err_name_taken: 'هاد السمية ديجا كاينة فهاد الطبلة. ختار وحدة خرى.', aiName: 'سمية الخصم', me: 'أنا', ai: 'الروبو', aiNumbered: 'روبو {n}', playerCount: 'شحال من لعاب', playersInfo: 'كل واحد كيلعب على راسو.', stealHere: 'قيس الزربية: {type}!', newGame: 'طرح جديد', start: 'بدا',
+  levelEasy: 'ساهل', levelMedium: 'متوسط', levelHard: 'صعيب',
+  levelEasyInfo: 'باش تعلم: الروبو كيلعب بلا ما يفكر للقدام.', levelMediumInfo: 'الروبو كيفكر، ولكن باقي كيغلط.', levelHardInfo: 'الروبو كيحسب الكارطات، كيعرف آش عندك وكيحسب التفريقة كاملة.',
+  ambience: 'الستيل', cards: 'الكارطات', language: 'اللغة', sound: 'الصوت', soundOn: 'خدام', soundOff: 'طافي',
+  points: 'نقط', captured: 'كارطة', dealer: 'كيفرق', deck: 'الكارطة', discardHere: 'قيس الزربية باش تحط الكارطة', emptyTable: 'الزربية خاوية',
+  yourTurn: 'نوبتك', announceBtn: 'عيّط {type} {rank}',
+  roundOver: 'سالات الجولة', nextRound: 'الجولة الجاية', quit: 'خرج', quitAsk: 'بغيتي تخرج من الطرح؟', quitInfo: 'النقط ديال هاد الطرح غادي يضيعو.', keepPlaying: 'كمل اللعب', yesQuit: 'آه، خرج',
+  victory: 'برافو، ربحتي!', defeat: 'خسرتي الطرح', defeatInfo: '{name} ربح هاد المرة.', victoryInfo: 'ربحتي الطرح ب {points} نقطة.', again: 'طرح جديد', continueAsk: 'نكملو؟', testWin: 'تجربة: بدا من 40 نقطة',
+  install: 'حط الروندا فالتيليفون', installInfo: 'زيد اللعبة فالشاشة ديال التيليفون باش تلعب فالشاشة كاملة.',
+  installIos1: 'ورك على بوطونة البارطاج', installIos2: 'ختار « Sur l’écran d’accueil »', installAndroid1: 'حل القائمة ديال المتصفح', installAndroid2: 'ختار « Ajouter à l’écran d’accueil »', later: 'من بعد',
+  aboutText: 'لعبة الكارطة التقليدية المغربية، بالقانون الكامل ديال القاعة (آخر لعبة).',
+  aboutBy: 'من تصميم TaoX Development. نسخة بيطا {version}',
+  credits: 'الكارطات العصرية: رسم أصلي ديال Esteban del Acebo، رخصة CC BY 4.0. بدلاتها TaoX Development: الأرقام فبلاصة الحروف.',
+  creditsLink: 'شوف الأصل', licenseLink: 'شوف الرخصة',
+  log_newGame: 'طرح جديد. {name} كيفرق.', log_newRound: 'جولة جديدة. {name} كيفرق.', log_deal: 'تفريقة جديدة: {n} كارطات لكل واحد.',
+  log_announce: '{name} عيّط {type}: +{points}', log_reveal: '{name} بيّن {type} {rank}', log_takes: '{name} عندو الكبيرة وخدا {points} نقط', log_tie: 'بحال بحال: {name} كيبقاو بنقطهم',
+  log_capture: '{name} كلا {ranks}', log_discard: '{name} حط {rank} {suit}', log_bouahed: 'بواحد! +1 ل {name}', log_missa: 'ميسة! +1 ل {name}', log_bzouje: 'بجوج! +2 ل {name}',
+  log_bkhamsa: 'بخمسة! {name} خدا الكارطات من عند {other}، +5', log_baachra: 'بعشرة! {name} خدا الكارطات من عند {other}، +10',
+  log_rest: '{name} جمع {n} ديال الكارطات لي بقاو فالزربية',
+  log_l9_nondealer: 'القاعة: {name} كلا اللخر، +5', log_l9_king: 'القاعة: {name} سالا ب راي، +5', log_l9_ace: 'القاعة: {other} سالا ب لاص، +5 ل {name}', log_l9_none: 'القاعة: {name} كلا اللخر، بلا زيادة', log_l9_nocapture: 'حتى واحد ما كلا فهاد الجولة',
+  log_cards: '{name}: {n} كارطة، +{points}', log_cardsTie: 'حتى واحد ما فات {n} كارطة: بلا نقط',
+};
+
+const DICTIONARIES: Record<Lang, typeof fr> = { fr, en, ar };
 export type TextKey = keyof typeof fr;
 type Params = LogEntry['p'];
 
-export const rankName = (rank: Rank): string =>
-  ({ [Rank.Ace]: 'As', [Rank.Jack]: 'Sota', [Rank.Knight]: 'Cabal', [Rank.King]: 'Rey' } as Partial<Record<Rank, string>>)[rank] ?? String(rank);
+const RANK_NAMES: Partial<Record<Rank, string>> = { [Rank.Ace]: 'As', [Rank.Jack]: 'Sota', [Rank.Knight]: 'Cabal', [Rank.King]: 'Rey' };
+const RANK_NAMES_AR: Partial<Record<Rank, string>> = { [Rank.Ace]: 'لاص', [Rank.Jack]: 'السوطة', [Rank.Knight]: 'الكابال', [Rank.King]: 'الراي' };
+export const rankName = (rank: Rank, lang: Lang = 'fr'): string => (lang === 'ar' ? RANK_NAMES_AR : RANK_NAMES)[rank] ?? String(rank);
 
-const SUIT_NAMES: Record<Suit, string> = {
-  [Suit.Coins]: 'Dheb', [Suit.Clubs]: 'Khel', [Suit.Cups]: 'Copas', [Suit.Swords]: 'Sbada',
+export const suitName = (suit: Suit, lang: Lang): string => (lang === 'ar'
+  ? { [Suit.Coins]: 'الذهب', [Suit.Clubs]: 'الخال', [Suit.Cups]: 'الكوباس', [Suit.Swords]: 'السبادة' }
+  : { [Suit.Coins]: 'Dheb', [Suit.Clubs]: 'Khel', [Suit.Cups]: 'Copas', [Suit.Swords]: 'Sbada' })[suit];
+
+export type EventName = 'Ronda' | 'Tringa' | 'Bouahed' | 'Bkhamsa' | 'Baachra' | 'Missa' | 'B’Zouje';
+const EVENTS_AR: Record<EventName, string> = {
+  Ronda: 'روندا', Tringa: 'طرينگا', Bouahed: 'بواحد', Bkhamsa: 'بخمسة', Baachra: 'بعشرة', Missa: 'ميسة', 'B’Zouje': 'بجوج',
 };
+export const eventName = (name: EventName, lang: Lang): string => (lang === 'ar' ? EVENTS_AR[name] : name);
 
-export const translate = (lang: Lang, key: TextKey, params: Params = {}): string =>
-  DICTIONARIES[lang][key].replace(/\{(\w+)\}/g, (_, name: string) => {
+/** Dans un texte arabe, un nom latin ou « +5 » garde son propre sens de lecture. */
+const isolate = (text: string) => `\u2068${text}\u2069`;
+
+export const translate = (lang: Lang, key: TextKey, params: Params = {}): string => {
+  const text = DICTIONARIES[lang][key].replace(/\{(\w+)\}/g, (_, name: string) => {
     const value = params[name];
-    if (name === 'rank') return rankName(value as Rank);
-    if (name === 'ranks') return (value as Rank[]).map(rankName).join(', ');
-    if (name === 'suit') return SUIT_NAMES[value as Suit];
-    return String(value ?? '');
+    if (name === 'rank') return rankName(value as Rank, lang);
+    if (name === 'ranks') return (value as Rank[]).map(r => rankName(r, lang)).join(lang === 'ar' ? '، ' : ', ');
+    if (name === 'suit') return suitName(value as Suit, lang);
+    if (name === 'type') return eventName(value as EventName, lang);
+    return lang === 'ar' && (name === 'name' || name === 'other') ? isolate(String(value ?? '')) : String(value ?? '');
   });
+  return lang === 'ar' ? text.replace(/\+\d+/g, sign => `\u2066${sign}\u2069`) : text;
+};
 
 /** Nom choisi par le joueur, ou null si c'est un nom par défaut (anciens noms compris). */
 export const customAiName = (name: string | null): string | null =>
-  name && !['L’ordi', 'Computer', fr.ai, en.ai].includes(name) ? name : null;
+  name && !['L’ordi', 'Computer', fr.ai, en.ai, ar.ai].includes(name) ? name : null;
 
 /** Noms par défaut des adversaires : « L'IA » seule, ou « IA 1 », « IA 2 »… */
 export const defaultAiNames = (lang: Lang, playerCount: number): string[] =>
@@ -106,11 +154,13 @@ export const defaultAiNames = (lang: Lang, playerCount: number): string[] =>
     : Array.from({ length: playerCount - 1 }, (_, i) => translate(lang, 'aiNumbered', { n: i + 1 }));
 
 export const isLang = (value: string | null): value is Lang => LANGUAGES.some(l => l.id === value);
-export const detectLanguage = (): Lang => (/^(fr|ar)/i.test(navigator.language) ? 'fr' : 'en');
+export const detectLanguage = (): Lang => (/^ar/i.test(navigator.language) ? 'ar' : /^fr/i.test(navigator.language) ? 'fr' : 'en');
 
 export const LangContext = createContext<Lang>('fr');
 export const useText = () => {
   const lang = useContext(LangContext);
   const t = (key: TextKey, params?: Params) => translate(lang, key, params);
-  return { lang, t, log: (entry: LogEntry) => t(`log_${entry.k}` as TextKey, entry.p) };
+  // Le plateau garde toujours la même disposition ; seuls les textes s'écrivent de droite à gauche.
+  const dir: 'rtl' | 'ltr' = lang === 'ar' ? 'rtl' : 'ltr';
+  return { lang, dir, t, log: (entry: LogEntry) => t(`log_${entry.k}` as TextKey, entry.p) };
 };

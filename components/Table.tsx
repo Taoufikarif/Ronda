@@ -1,6 +1,7 @@
 import React, { forwardRef } from 'react';
 import Card from './Card';
 import { Card as CardType } from '../types';
+import { useText } from '../i18n';
 
 interface TableProps {
   cards: CardType[];
@@ -15,6 +16,7 @@ interface TableProps {
 }
 
 const Table = forwardRef<HTMLDivElement, TableProps>(({ cards, onTableCardClick, onTableDiscardClick, invisibleCardIds, selectedCard, canDiscard, discardLabel, hasSideSeats, children }, ref) => {
+  const { dir } = useText();
   return (
     <div
       ref={ref}
@@ -41,7 +43,7 @@ const Table = forwardRef<HTMLDivElement, TableProps>(({ cards, onTableCardClick,
         })}
       </div>
       <div className="flex h-[38px] items-end pl-1 pr-8 tab:pr-14">
-        {canDiscard && <p className="rise pb-1 text-sm font-bold">{discardLabel}</p>}
+        {canDiscard && <p dir={dir} className="rise pb-1 text-sm font-bold">{discardLabel}</p>}
       </div>
     </div>
   );

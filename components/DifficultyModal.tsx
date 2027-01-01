@@ -17,7 +17,7 @@ const DifficultyModal: React.FC<DifficultyModalProps> = ({ onClose, currentDiffi
     <Modal title={t('level')} onClose={onClose}>
       <div className="grid gap-2">
         {LEVELS.map(level => (
-          <button key={level} aria-pressed={level === currentDifficulty} onClick={() => { onDifficultyChange(level); onClose(); }} className="choice !p-3 !text-left">
+          <button key={level} aria-pressed={level === currentDifficulty} onClick={() => { onDifficultyChange(level); onClose(); }} className="choice !p-3 !text-start">
             <span className="block text-lg">{t(`level${level}`)}</span>
             <span className="block font-normal text-[var(--color-text-secondary)]">{t(`level${level}Info`)}</span>
           </button>

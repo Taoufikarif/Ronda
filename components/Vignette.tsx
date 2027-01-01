@@ -1,5 +1,6 @@
 import React from 'react';
 import { starPoints } from '../patterns';
+import { useText } from '../i18n';
 
 export interface VignetteInfo {
   title: string;
@@ -19,6 +20,7 @@ const outline = (h: number, inset: number): string => {
 
 /** Annonce brève au centre du tapis : Ronda, Tringa, Bouahed, Missa… */
 const Vignette: React.FC<VignetteInfo> = ({ title, lines, points }) => {
+  const { dir } = useText();
   const h = 112 + lines.length * 22;
   return (
     <div className="vignette relative" style={{ width: W, height: h, maxWidth: '88vw' }}>
@@ -29,7 +31,7 @@ const Vignette: React.FC<VignetteInfo> = ({ title, lines, points }) => {
         <polygon points={starPoints(W / 2, 16, 11.8)} fill="var(--color-ui-primary)" />
         <polygon points={starPoints(W / 2, 16, 6)} fill="var(--color-secondary-accent)" />
       </svg>
-      <div className="relative flex h-full flex-col items-center justify-center pt-5 text-center">
+      <div dir={dir} className="relative flex h-full flex-col items-center justify-center pt-5 text-center">
         <div className="vignette-title text-[2.35rem] text-[var(--color-accent)]">{title}</div>
         <svg viewBox="0 0 160 10" className="my-1.5 h-2.5 w-40" aria-hidden="true">
           <path d="M4 5H70M90 5H156" stroke="var(--color-accent)" strokeWidth=".9" opacity=".8" />
@@ -37,7 +39,7 @@ const Vignette: React.FC<VignetteInfo> = ({ title, lines, points }) => {
         </svg>
         {lines.map((line, i) => (
           <div key={i} className="max-w-[246px] truncate leading-[22px]">
-            {line}{points && i === lines.length - 1 ? <b className="text-[var(--color-accent)]"> +{points}</b> : null}
+            <bdi>{line}</bdi>{points && i === lines.length - 1 ? <b className="text-[var(--color-accent)]"> <bdi dir="ltr">+{points}</bdi></b> : null}
           </div>
         ))}
       </div>

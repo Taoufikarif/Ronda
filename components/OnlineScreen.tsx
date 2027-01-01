@@ -58,7 +58,7 @@ const OnlineScreen: React.FC<OnlineScreenProps> = ({ invitedCode, onExit, onOpen
     if (busy) return;
     const clean = name.trim();
     // « Moi » ne dit rien aux autres joueurs : chacun doit donner son nom.
-    if (!clean || /^(moi|me)$/i.test(clean)) {
+    if (!clean || /^(moi|me|أنا)$/i.test(clean)) {
       setError('err_no_name');
       nameField.current?.focus();
       return;
@@ -114,7 +114,7 @@ const OnlineScreen: React.FC<OnlineScreenProps> = ({ invitedCode, onExit, onOpen
           <h3 className="display mb-2 text-xl text-[var(--color-accent)]">{t('joinTable')}</h3>
           <label className="block font-bold">{t('tableCode')}
             <input
-              id="tableCode" value={code} maxLength={4} placeholder="R7K4"
+              id="tableCode" dir="ltr" value={code} maxLength={4} placeholder="R7K4"
               onChange={e => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
               className={`${field} display text-center !text-2xl uppercase tracking-[.3em]`}
               autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false}
@@ -139,7 +139,7 @@ const OnlineTableScreen: React.FC<{ first: TableView; onClose: (reason: ClientEr
 const NO_NAMES: string[] = [];
 
 const WaitingRoom: React.FC<{ view: TableView; onStart: (botName: string) => Promise<void>; onLeave: () => void }> = ({ view, onStart, onLeave }) => {
-  const { t } = useText();
+  const { t, dir } = useText();
   const [notice, setNotice] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
   const free = view.seats.filter(s => s.kind === 'free').length;
@@ -161,14 +161,14 @@ const WaitingRoom: React.FC<{ view: TableView; onStart: (botName: string) => Pro
 
   return (
     <div className="shade grid h-full w-full place-items-center overflow-y-auto p-4">
-      <div className="panel rise w-full max-w-md rounded-2xl p-5 text-center">
+      <div dir={dir} className="panel rise w-full max-w-md rounded-2xl p-5 text-center">
         <h2 className="display text-2xl text-[var(--color-accent)]">{t('waitingRoom')}</h2>
         <p className="mt-3">{t('shareCode')}</p>
-        <div data-code={view.code} className="display my-1 text-6xl tracking-[.18em] text-[var(--color-accent)]" style={{ paddingLeft: '.18em' }}>{view.code}</div>
+        <div dir="ltr" data-code={view.code} className="display my-1 text-6xl tracking-[.18em] text-[var(--color-accent)]" style={{ paddingLeft: '.18em' }}>{view.code}</div>
         <button onClick={invite} className="btn btn-soft mt-2 w-full">{t('invite')}</button>
         {notice && <p role="status" className="mt-2 break-all text-sm font-bold" style={{ userSelect: 'text' }}>{notice}</p>}
 
-        <ul className="my-5 space-y-2 text-left">
+        <ul className="my-5 space-y-2 text-start">
           {view.seats.map((seat, i) => (
             <li key={i} data-lobby-seat={seat.kind} className={`flex items-center gap-3 rounded-xl px-3 py-2 ${seat.kind === 'free' ? 'border-2 border-dashed border-[var(--color-accent-translucent)]' : 'bg-black/25'}`}>
               <svg viewBox="0 0 40 40" className="h-9 w-9 shrink-0" aria-hidden="true"><polygon points={starPoints(20, 20, 20)} fill={seat.kind === 'free' ? 'rgba(0,0,0,.3)' : 'var(--color-secondary-accent)'} /></svg>

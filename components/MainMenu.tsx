@@ -22,7 +22,7 @@ const FAN = [
 ];
 
 const MainMenu: React.FC<MainMenuProps> = ({ onPlay, onOnline, onTutorial, onDifficulty, onThemes, onAbout, onTestWin }) => {
-  const { t } = useText();
+  const { t, dir } = useText();
 
   return (
     <div className="shade flex h-full w-full flex-col items-center justify-center overflow-hidden px-5 pb-4">
@@ -52,7 +52,7 @@ const MainMenu: React.FC<MainMenuProps> = ({ onPlay, onOnline, onTutorial, onDif
 
       <p className="mb-3 shrink-0 rounded-full bg-[var(--color-background)] px-4 py-0.5 text-base">{t('tagline')}</p>
 
-      <div className="w-full max-w-sm shrink-0 space-y-3">
+      <div dir={dir} className="w-full max-w-sm shrink-0 space-y-3">
         <button onClick={onPlay} className="btn btn-main display w-full text-2xl" style={{ minHeight: 60 }}>{t('play')}</button>
         {onOnline && <button onClick={onOnline} className="btn btn-soft display w-full text-xl" style={{ minHeight: 54, borderWidth: 2.5 }}>{t('playOnline')}</button>}
         <div className="grid grid-cols-2 gap-3">

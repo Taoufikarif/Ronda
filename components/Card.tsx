@@ -1,7 +1,7 @@
 import React from 'react';
 import { Card as CardType } from '../types';
 import { cardImageUrl, CARD_BACK_URL, useCardSet } from '../cardSets';
-import { rankName } from '../i18n';
+import { rankName, suitName, useText } from '../i18n';
 
 const SIZES = {
   tiny: 'w-[28px] h-[42px] tab:w-[44px] tab:h-[66px]',
@@ -22,6 +22,7 @@ interface CardProps {
 
 const Card: React.FC<CardProps> = ({ card, isFaceUp = true, size = 'table', highlighted = false }) => {
   const cardSet = useCardSet();
+  const { lang } = useText();
   const showFace = isFaceUp && card;
   return (
     <div
@@ -31,7 +32,7 @@ const Card: React.FC<CardProps> = ({ card, isFaceUp = true, size = 'table', high
     >
       <img
         src={showFace ? cardImageUrl(cardSet, card) : CARD_BACK_URL}
-        alt={showFace ? `${rankName(card.rank)} ${card.suit}` : ''}
+        alt={showFace ? `${rankName(card.rank, lang)} ${suitName(card.suit, lang)}` : ''}
         draggable={false}
         className="h-full w-full object-cover"
       />
