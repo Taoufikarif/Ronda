@@ -16,15 +16,19 @@ export const LanternDefs: React.FC = () => (
       <stop offset=".62" stopColor="#2A1203" stopOpacity="0" /><stop offset="1" stopColor="#2A1203" stopOpacity=".8" />
     </linearGradient>
     <radialGradient id="flame">
-      <stop stopColor="#FFFBE0" /><stop offset=".45" stopColor="#FFD35E" /><stop offset="1" stopColor="#E8771C" />
+      <stop stopColor="#FFFFFF" /><stop offset=".3" stopColor="#FFF6C4" /><stop offset=".68" stopColor="#FFD65C" /><stop offset="1" stopColor="#FF9A2E" />
     </radialGradient>
     <radialGradient id="halo">
-      <stop stopColor="#FFD873" stopOpacity=".6" /><stop offset=".4" stopColor="#FFB53C" stopOpacity=".22" /><stop offset="1" stopColor="#FFB53C" stopOpacity="0" />
+      <stop stopColor="#FFE08A" stopOpacity=".95" /><stop offset=".25" stopColor="#FFC857" stopOpacity=".72" /><stop offset=".55" stopColor="#FFAE3A" stopOpacity=".28" /><stop offset="1" stopColor="#FFA02A" stopOpacity="0" />
+    </radialGradient>
+    {/* Lumière qui déborde devant le métal quand la lampe est allumée */}
+    <radialGradient id="bloom">
+      <stop stopColor="#FFFBE0" stopOpacity=".95" /><stop offset=".35" stopColor="#FFE48C" stopOpacity=".7" /><stop offset="1" stopColor="#FFB53C" stopOpacity="0" />
     </radialGradient>
     {/* Moucharabieh : le laiton entre les étoiles, la lumière au travers */}
     <pattern id="lattice" width="11" height="11" patternUnits="userSpaceOnUse" x="-5.5" y="0">
       <rect width="11" height="11" fill="url(#latticeMetal)" />
-      <polygon points={starPoints(5.5, 5.5, 4.5)} fill="#FFE58A" stroke="#5A2F0A" strokeWidth=".5" />
+      <polygon points={starPoints(5.5, 5.5, 4.5)} fill="#FFF3B0" stroke="#5A2F0A" strokeWidth=".5" />
       <circle cx="5.5" cy="5.5" r="1.1" fill="#A8691C" />
       {[[0, 0], [11, 0], [0, 11], [11, 11]].map(([x, y]) => (
         <rect key={`${x}${y}`} x={x - 1.5} y={y - 1.5} width="3" height="3" transform={`rotate(45 ${x} ${y})`} fill="#FFC24A" stroke="#5A2F0A" strokeWidth=".4" />
@@ -67,7 +71,7 @@ interface LanternProps { x: number; length: number; scale?: number; delay: strin
 const Lantern: React.FC<LanternProps> = ({ x, length, scale = 1, delay }) => (
   <g className="sway" style={{ animationDelay: delay, transformOrigin: `${x}px ${RAIL_Y}px` }}>
     <g transform={`translate(${x} ${length}) scale(${scale})`}>
-      <circle cy="74" r="74" fill="url(#halo)" className="glow" style={{ animationDelay: delay }} />
+      <circle cy="76" r="118" fill="url(#halo)" className="flicker" style={{ animationDelay: delay }} />
       {/* Chaîne */}
       {Array.from({ length: Math.ceil((length - RAIL_Y) / scale / 6.4) }, (_, i) => (
         <ellipse key={i} cy={-4 - i * 6.4} rx={i % 2 ? 1 : 2.3} ry="4" fill="none" stroke={i % 2 ? '#8A5013' : '#D9A441'} strokeWidth="1.3" />
@@ -98,6 +102,8 @@ const Lantern: React.FC<LanternProps> = ({ x, length, scale = 1, delay }) => (
       {/* Nervures */}
       <path d="M-19 48C-27 62-27 84-20 100M19 48C27 62 27 84 20 100" fill="none" stroke="url(#brass)" strokeWidth="1.800" />
       <Collar y={100} half={24} />
+
+      <ellipse cy="75" rx="38" ry="44" fill="url(#bloom)" className="flicker" style={{ animationDelay: delay, mixBlendMode: 'screen' }} />
 
       {/* Culot et pampille */}
       <path d="M-19 107H19C17 115 7 116 4 123H-4C-7 116-17 115-19 107Z" fill="url(#brass)" stroke="#3A1B05" strokeWidth=".8" />

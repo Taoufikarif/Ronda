@@ -31,7 +31,7 @@ const MainMenu: React.FC<MainMenuProps> = ({ onPlay, onOnline, onTutorial, onDif
         <span lang="ar" dir="rtl" className="arabic">روندا</span>
       </h1>
 
-      <svg viewBox="-24 -26 368 340" className="-mx-3 mb-5 mt-1 min-h-0 w-[calc(100%+1.5rem)] max-w-[600px] shrink" style={{ maxHeight: '56dvh', aspectRatio: '368 / 340' }} aria-hidden="true">
+      <svg viewBox="-24 -26 368 340" className="-mx-3 mb-5 mt-1 min-h-0 overflow-visible w-[calc(100%+1.5rem)] max-w-[600px] shrink" style={{ maxHeight: '56dvh', aspectRatio: '368 / 340' }} aria-hidden="true">
         <LanternDefs />
         <CarpetArch>
           <rect width="320" height="300" fill="url(#glow)" />

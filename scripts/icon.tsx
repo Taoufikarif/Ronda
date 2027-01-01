@@ -1,18 +1,13 @@
-// Dessine l'icône de l'app : la porte de l'accueil et la Ronda de 10.
+// Dessine l'icône de l'app : la Ronda de 10 sur le mur à étoiles de l'accueil.
 // `icon()` renvoie une page web : en faire une image de 1024 px, puis la réduire (512, 192, 180).
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import CarpetArch from '../components/CarpetArch';
-import { starGlow, starPoints } from '../patterns';
+import { starGlow } from '../patterns';
 import { themes } from '../themes';
 
 const theme = themes[0];
-const names = ['outer', 'band', 'a', 'b', 'line'];
-const vars = names.map((n, i) => `--b-${n}:${theme.borderColors[i]}`).join(';')
-  + `;--color-accent:${theme.colors.accent};--color-felt:${theme.colors.felt};--color-secondary-accent:${theme.colors.secondaryAccent}`;
-
-const CARDS = [{ src: 'espadas_10.png', angle: -14, x: 128, y: 160 }, { src: 'oros_10.png', angle: 12, x: 189, y: 152 }];
-const W = 124, H = 180;
+const CARDS = [{ src: 'espadas_10.png', angle: -14, x: 118, y: 144 }, { src: 'oros_10.png', angle: 12, x: 186, y: 135 }];
+const W = 138, H = 200;
 
 const cards = (images: Record<string, string>) => CARDS.map(({ src, angle, x, y }) => (
   <g key={src} transform={`translate(${x} ${y}) rotate(${angle}) translate(${-W / 2} ${-H / 2})`}>
@@ -25,13 +20,8 @@ const cards = (images: Record<string, string>) => CARDS.map(({ src, angle, x, y 
 /** Page de 1024 × 1024 à photographier ; les coins seront arrondis par le téléphone. */
 export const icon = (images: Record<string, string>): string => {
   const body = (
-    <svg viewBox="22 2 276 276" width="1024" height="1024" style={{ position: 'absolute', inset: 0 }}>
-      <CarpetArch>
-        <rect width="320" height="300" fill="url(#glow)" />
-        <polygon points={starPoints(160, 156, 116)} fill="var(--color-accent)" opacity=".2" />
-      </CarpetArch>
-      {cards(images)}
-    </svg>
+    <svg viewBox="12 0 280 280" width="1024" height="1024" style={{ position: 'absolute', inset: 0 }}>{cards(images)}</svg>
   );
-  return `<!doctype html><style>body{margin:0;width:1024px;height:1024px;position:relative;overflow:hidden;${vars};background:${theme.colors.background} ${theme.wall.replace(/"/g, "'")} center/230px}#g{position:absolute;inset:0;background:${starGlow('#35E0D6')} center/230px}</style><div id="g"></div>${renderToStaticMarkup(body)}`;
+  const wall = theme.wall.replace(/"/g, "'");
+  return `<!doctype html><style>body{margin:0;width:1024px;height:1024px;position:relative;overflow:hidden;background:${theme.colors.background} ${wall} center/292px}div{position:absolute;inset:0;background:radial-gradient(circle,rgba(53,224,214,.28),transparent 62%)}div+div{background:${starGlow('#35E0D6')} center/292px}</style><div></div><div></div>${renderToStaticMarkup(body)}`;
 };
