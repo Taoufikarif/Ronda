@@ -15,6 +15,7 @@ import Vignette, { VignetteInfo } from './Vignette';
 import { saveGame, clearSavedGame } from '../services/storage';
 import { EventName, eventName, rankName, useText } from '../i18n';
 import { play, Sound } from '../services/sound';
+import { vibrateTurn } from '../platform/haptics';
 import { starPoints } from '../patterns';
 import type { OnlineLink } from '../online/useOnlineTable';
 import type { TableView } from '../online/table';
@@ -591,8 +592,15 @@ const GameBoard: React.FC<GameBoardProps> = ({ playerName, aiNames, onOpenSettin
     const turnSeat = shown?.seats[state.order.indexOf(state.currentPlayer)];
     const clockDeadline = online && turnSeat?.kind === 'human' && !turnSeat.away && !isPlaying
         && (state.phase === GamePhase.PlayerTurn || state.phase === GamePhase.AITurn) ? online.latest.deadline : null;
-    // En ligne, une note prévient que c'est à soi ; contre l'IA, le tour revient trop vite pour ça.
-    useEffect(() => { if (canPlay && isOnline) play('turn'); }, [canPlay, isOnline]);
+    // Une seule fois par tour : brève vibration, et en ligne une note douce.
+    const turnNotified = useRef(false);
+    useEffect(() => {
+        if (state.phase !== GamePhase.PlayerTurn) { turnNotified.current = false; return; }
+        if (!canPlay || turnNotified.current) return;
+        turnNotified.current = true;
+        vibrateTurn();
+        if (isOnline) play('turn');
+    }, [canPlay, isOnline, state.phase]);
     useEffect(() => { if (state.phase === GamePhase.RoundSummary) play('round'); }, [state.phase]);
     const isTurnPhase = state.phase === GamePhase.PlayerTurn || state.phase === GamePhase.AITurn || state.phase === GamePhase.TurnTransition;
     const seatProps = (p: typeof player) => ({

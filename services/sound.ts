@@ -1,6 +1,7 @@
 import { loadPreference, savePreference } from './storage';
 
-// Sons du jeu, fabriqués en direct : luth (oud), darbouka et bruits de cartes. Aucun fichier, aucun droit d'auteur.
+// Sons du jeu. Cartes : vrais enregistrements (CC0, voir assets/sounds/LICENCE.txt).
+// Luth (oud) et darbouka : fabriqués en direct par le code.
 
 export type Sound =
   | 'deal' | 'place' | 'take' | 'ronda' | 'tringa' | 'bouahed' | 'missa' | 'zouje' | 'bkhamsa' | 'baachra'
@@ -102,10 +103,45 @@ const tone = (o: Out, at: number, from: number, to: number, length: number, volu
 const doum = (o: Out, at: number, volume = 0.7) => { tone(o, at, 150, 72, 0.34, volume); noise(o, at, 0.03, 'lowpass', 900, 400, volume * 0.4); };
 const tak = (o: Out, at: number, volume = 0.5) => { noise(o, at, 0.07, 'bandpass', 3200, 2200, volume); tone(o, at, 620, 480, 0.06, volume * 0.35); };
 
+// --- Vraies cartes -----------------------------------------------------------
+
+const files = import.meta.glob<string>('../assets/sounds/*.mp3', { query: '?inline', import: 'default', eager: true });
+type Recording = 'slide' | 'place' | 'gather';
+const recordings: Record<Recording, AudioBuffer[]> = { slide: [], place: [], gather: [] };
+let loading: Promise<unknown> | null = null;
+
+/** Décode les enregistrements et les met tous au même volume, sans silence au début. */
+export const loadRecordings = (ctx: BaseAudioContext) => loading ??= Promise.all(Object.entries(files).map(async ([path, url]) => {
+  const bytes = Uint8Array.from(atob(url.slice(url.indexOf(',') + 1)), c => c.charCodeAt(0));
+  const decoded = await ctx.decodeAudioData(bytes.buffer);
+  const data = decoded.getChannelData(0);
+  const peak = data.reduce((m, v) => Math.max(m, Math.abs(v)), 0.001);
+  const first = data.findIndex(v => Math.abs(v) > peak * 0.02);
+  const kept = data.subarray(Math.max(0, first - 40));
+  const buffer = ctx.createBuffer(1, kept.length, decoded.sampleRate);
+  buffer.getChannelData(0).set(kept.map(v => v * 0.9 / peak));
+  recordings[/(slide|place|gather)\d/.exec(path)![1] as Recording].push(buffer);
+}).map(p => p.catch(() => {})));
+
+const lastTake: Partial<Record<Recording, number>> = {};
+/** Jamais deux fois de suite le même enregistrement, et une hauteur qui varie un peu. */
+const card = (o: Out, kind: Recording, at: number, volume: number) => {
+  const takes = recordings[kind];
+  if (!takes.length) return;
+  let i = Math.floor(Math.random() * takes.length);
+  if (i === lastTake[kind]) i = (i + 1) % takes.length;
+  lastTake[kind] = i;
+  const s = o.ctx.createBufferSource();
+  s.buffer = takes[i];
+  s.playbackRate.value = 0.95 + Math.random() * 0.1;
+  s.connect(gainNode(o, volume * (0.9 + Math.random() * 0.2)));
+  s.start(at);
+};
+
 const SCORES: Record<Sound, (o: Out, t: number) => void> = {
-  deal: (o, t) => noise(o, t, 0.07, 'bandpass', 2600, 1500, 1.1, 0.012),
-  place: (o, t) => { noise(o, t, 0.06, 'bandpass', 1900, 1100, 1.5); tone(o, t, 190, 110, 0.09, 0.55); },
-  take: (o, t) => { noise(o, t, 0.06, 'bandpass', 1900, 1100, 1.3); noise(o, t + 0.1, 0.3, 'bandpass', 900, 3000, 0.6, 0.12); },
+  deal: (o, t) => card(o, 'slide', t, 0.6),
+  place: (o, t) => card(o, 'place', t, 0.75),
+  take: (o, t) => { card(o, 'place', t, 0.7); card(o, 'gather', t + 0.14, 0.5); },
   ronda: (o, t) => { oud(o, N.A3, t, 0.45); oud(o, N.D4, t + 0.13, 0.5); oud(o, N.Fs4, t + 0.26, 0.55); },
   tringa: (o, t) => { doum(o, t); [N.D4, N.Fs4, N.A4, N.D5].forEach((f, i) => oud(o, f, t + i * 0.12, 0.5)); tak(o, t + 0.36); tak(o, t + 0.48); },
   bouahed: (o, t) => { doum(o, t); tak(o, t + 0.17); oud(o, N.A4, t + 0.17, 0.5); },
@@ -154,6 +190,7 @@ const unlock = () => {
   try {
     live ??= output(new AudioContext());
     const ctx = live.ctx as AudioContext;
+    loadRecordings(ctx);
     if (ctx.state !== 'running') ctx.resume().catch(() => {});
   } catch { live = null; }
 };

@@ -46,8 +46,8 @@ const MainMenu: React.FC<MainMenuProps> = ({ onPlay, onOnline, onTutorial, onDif
             <rect width="88" height="132" rx="6" fill="none" stroke="#1d1a18" strokeOpacity=".45" />
           </g>
         ))}
-        <Lantern x={4} length={12} scale={0.55} delay="0s" />
-        <Lantern x={317} length={62} scale={0.55} delay="-2.5s" />
+        <Lantern x={4} length={12} scale={0.47} delay="0s" />
+        <Lantern x={317} length={62} scale={0.47} delay="-2.5s" />
         <Rail />
       </svg>
 

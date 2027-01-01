@@ -3,6 +3,7 @@ import { Theme, themes } from '../themes';
 import { CARD_SETS, CardSetId, cardFileUrl } from '../cardSets';
 import { Lang, LANGUAGES, useText } from '../i18n';
 import { isSoundOn, setSoundOn } from '../services/sound';
+import { canVibrate, isVibrationOn, setVibrationOn } from '../platform/haptics';
 import Modal from './Modal';
 
 interface SettingsModalProps {
@@ -20,6 +21,8 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ onClose, currentTheme, on
   const { t, lang } = useText();
   const [sound, setSound] = useState(isSoundOn);
   const changeSound = (on: boolean) => { setSoundOn(on); setSound(on); };
+  const [vibration, setVibration] = useState(isVibrationOn);
+  const changeVibration = (on: boolean) => { setVibrationOn(on); setVibration(on); };
   return (
     <Modal title={t('settings')} onClose={onClose}>
       <h3 className={heading}>{t('sound')}</h3>
@@ -28,6 +31,17 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ onClose, currentTheme, on
           <button key={String(on)} data-sound={on ? 'on' : 'off'} aria-pressed={sound === on} onClick={() => changeSound(on)} className="choice" style={{ minHeight: 44 }}>{t(on ? 'soundOn' : 'soundOff')}</button>
         ))}
       </div>
+
+      {canVibrate() && (
+        <>
+          <h3 className={heading}>{t('vibration')}</h3>
+          <div className="grid grid-cols-2 gap-2">
+            {[true, false].map(on => (
+              <button key={String(on)} data-vibration={on ? 'on' : 'off'} aria-pressed={vibration === on} onClick={() => changeVibration(on)} className="choice" style={{ minHeight: 44 }}>{t(on ? 'soundOn' : 'soundOff')}</button>
+            ))}
+          </div>
+        </>
+      )}
 
       <h3 className={heading}>{t('ambience')}</h3>
       <div className="grid grid-cols-2 gap-2">

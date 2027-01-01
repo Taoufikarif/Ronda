@@ -10,4 +10,4 @@ export const WINNING_SCORE = 41;
 export const LOG_LIMIT = 25;
 
 /** En ligne : temps pour jouer une carte. Ensuite, l'IA joue à la place du joueur. */
-export const TURN_SECONDS = 30;
+export const TURN_SECONDS = 40;
