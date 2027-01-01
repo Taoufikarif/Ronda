@@ -1,0 +1,71 @@
+@import '@fontsource/cairo/latin-400.css';
+@import '@fontsource/cairo/latin-700.css';
+@import '@fontsource/reem-kufi/latin-700.css';
+@import '@fontsource/reem-kufi/arabic-700.css';
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html, body { height: 100%; width: 100%; overflow: hidden; margin: 0; }
+body {
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  font-family: 'Cairo', system-ui, sans-serif;
+  color: var(--color-text-primary);
+  background: var(--color-background) var(--wall);
+}
+/* Les étoiles du mur s'illuminent doucement. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--wall-glow);
+  animation: glow 5s ease-in-out infinite;
+}
+input { user-select: text; -webkit-user-select: text; }
+button { touch-action: manipulation; }
+button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; }
+
+@layer components {
+  .display { font-family: 'Reem Kufi', 'Cairo', sans-serif; font-weight: 700; line-height: 1.1; word-spacing: .14em; }
+  /* Les deux écritures reposent sur la même ligne ; les lettres arabes, plus petites, sont agrandies. */
+  .title { display: flex; align-items: baseline; justify-content: center; gap: .32em; line-height: 1.45; white-space: nowrap; }
+  .arabic { font-size: 1.22em; line-height: 1; }
+  .shade { background: radial-gradient(ellipse at 50% 45%, transparent 20%, var(--color-background) 160%); }
+  .btn { @apply inline-flex items-center justify-center rounded-xl px-5 font-bold; min-height: 48px; transition: filter .15s, transform .15s; }
+  .btn:hover { filter: brightness(1.08); }
+  .btn:active { transform: scale(.97); }
+  .btn-main { background: var(--color-accent); color: var(--color-text-on-accent); box-shadow: 0 4px 0 color-mix(in srgb, var(--color-accent) 60%, #000); }
+  .btn-soft { background: var(--color-ui-primary); color: var(--color-text-primary); border: 1.5px solid color-mix(in srgb, var(--color-accent) 55%, transparent); }
+  .btn-icon { @apply grid place-items-center rounded-full; width: 44px; height: 44px; color: var(--color-accent); background: var(--color-ui-primary); }
+  .panel { background: var(--color-ui-primary); color: var(--color-text-primary); border: 2px solid var(--color-accent); box-shadow: 0 20px 50px var(--color-shadow); }
+  .carpet {
+    border: 26px solid transparent;
+    border-image: var(--table-border) 40 / 26px round;
+    background: var(--color-felt) var(--table) center / 64px padding-box;
+    color: var(--color-text-on-felt);
+    filter: drop-shadow(0 8px 14px var(--color-shadow));
+  }
+  .choice { @apply rounded-xl p-2 text-center text-sm font-bold; border: 2px solid transparent; background: rgba(0,0,0,.22); }
+  .choice[aria-pressed='true'] { border-color: var(--color-accent); }
+}
+
+@keyframes pop { 0% { opacity: 0; transform: scale(.5) rotate(-12deg); } 18% { opacity: 1; transform: scale(1.06) rotate(0); } 28%, 78% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.12); } }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+@keyframes sway { 0%, 100% { transform: rotate(-1deg); } 50% { transform: rotate(1deg); } }
+@keyframes glow { 0%, 100% { opacity: .5; } 50% { opacity: 1; } }
+@keyframes turn { to { transform: rotate(360deg); } }
+@keyframes score-up { 0% { opacity: 0; transform: translateY(8px); } 20%, 70% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-22px); } }
+.pop { animation: pop 2s ease-out both; }
+.rise { animation: rise .35s ease-out both; }
+.sway { animation: sway 6s ease-in-out infinite; }
+.glow { animation: glow 4s ease-in-out infinite; }
+.turn { animation: turn 24s linear infinite; }
+.score-up { animation: score-up 1.5s ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .sway, .turn, .glow, body::before { animation: none; }
+  .rise { animation-duration: .01s; }
+}

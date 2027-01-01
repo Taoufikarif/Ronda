@@ -1,0 +1,116 @@
+import { createContext, useContext } from 'react';
+import { LogEntry, Rank, Suit } from './types';
+
+// Tous les textes du jeu. Pour ajouter une langue : ajouter un dictionnaire ici.
+export const LANGUAGES = [
+  { id: 'fr', name: 'Français' },
+  { id: 'en', name: 'English' },
+] as const;
+export type Lang = (typeof LANGUAGES)[number]['id'];
+
+const fr = {
+  tagline: 'Le jeu de cartes marocain',
+  playOnline: 'Jouer en ligne', online: 'En ligne', createTable: 'Créer une table', joinTable: 'Rejoindre une table', join: 'Rejoindre', tableCode: 'Code de la table',
+  waitingRoom: 'Salle d’attente', shareCode: 'Donne ce code à tes amis', invite: 'Inviter', copied: 'Lien copié', inviteText: 'Viens jouer à la Ronda avec moi ! Code : {code}',
+  freeSeat: 'Place libre', you: 'toi', host: 'créateur', startWithBots: 'Commencer avec {n} IA', waitingHost: 'En attente du créateur', waitingOthers: 'En attente des autres…', leaveTable: 'Quitter la table',
+  rematch: 'Revanche', reconnecting: 'Connexion…', youAreAway: 'L’IA joue à ta place', imBack: 'Je reprends ma place', away: 'absent', botName: 'IA', seconds: '{n} s', connecting: 'Connexion au serveur…',
+  quitOnlineInfo: 'Une IA jouera à ta place pour les autres joueurs.',
+  err_not_found: 'Aucune table avec ce code. Vérifie-le avec ton ami.', err_full: 'Cette table est déjà complète.', err_already_started: 'Cette partie a déjà commencé.', err_not_seated: 'Tu n’es plus à cette table.', err_busy: 'Le serveur est occupé. Réessaie.', err_network: 'Pas de connexion. Vérifie ton Internet et réessaie.', err_server: 'Le serveur a un problème. Réessaie dans un instant.',
+  play: 'Jouer', rules: 'Règles', level: 'Niveau', style: 'Ambiance', about: 'À propos',
+  close: 'Fermer', back: 'Retour au menu', settings: 'Réglages', history: 'Déroulement',
+  yourName: 'Ton nom', aiName: 'Nom de l’adversaire', me: 'Moi', ai: 'L’IA', aiNumbered: 'IA {n}', playerCount: 'Nombre de joueurs', playersInfo: 'Chacun joue pour soi.', stealHere: 'Touche le tapis : {type} !', newGame: 'Nouvelle partie', start: 'Commencer',
+  levelEasy: 'Facile', levelMedium: 'Moyen', levelHard: 'Difficile',
+  levelEasyInfo: 'Pour apprendre : l’IA joue sans prévoir la suite.', levelMediumInfo: 'L’IA réfléchit, mais fait encore des erreurs.', levelHardInfo: 'L’IA compte les cartes, déduit ta main et calcule toute la donne.',
+  ambience: 'Ambiance', cards: 'Cartes', language: 'Langue',
+  points: 'points', captured: 'cartes', dealer: 'Donne', deck: 'Paquet', discardHere: 'Touche le tapis pour poser ta carte', emptyTable: 'Tapis vide',
+  yourTurn: 'À toi de jouer', announceBtn: 'Annoncer {type} {rank}',
+  roundOver: 'Fin de la manche', nextRound: 'Manche suivante', quit: 'Quitter', quitAsk: 'Quitter la partie ?', quitInfo: 'Le score de cette partie sera perdu.', keepPlaying: 'Continuer à jouer', yesQuit: 'Oui, quitter',
+  victory: 'Bravo, tu gagnes !', defeat: 'Partie perdue', defeatInfo: '{name} gagne cette fois.', victoryInfo: 'Tu gagnes la partie avec {points} points.', again: 'Nouvelle partie', continueAsk: 'On continue ?', testWin: 'Test : commencer à 40 points',
+  install: 'Installer Ronda', installInfo: 'Ajoute le jeu à ton écran d’accueil pour jouer en plein écran.',
+  installIos1: 'Touche le bouton Partager', installIos2: 'Choisis « Sur l’écran d’accueil »', installAndroid1: 'Ouvre le menu du navigateur', installAndroid2: 'Choisis « Ajouter à l’écran d’accueil »', later: 'Plus tard',
+  aboutText: 'Adaptation du jeu de cartes traditionnel marocain, avec la règle élaborée de la dernière main (L9a3a).',
+  aboutBy: 'Conçu par TaoX Development. Version bêta {version}',
+  credits: 'Cartes modernes : dessin original d’Esteban del Acebo, licence CC BY 4.0. Modifiées par TaoX Development : des chiffres remplacent les lettres.',
+  creditsLink: 'Voir l’original', licenseLink: 'Voir la licence',
+  // Journal de partie
+  log_newGame: 'Nouvelle partie. {name} distribue.', log_newRound: 'Nouvelle manche. {name} distribue.', log_deal: 'Nouvelle donne de {n} cartes.',
+  log_announce: '{name} annonce une {type} : +{points}', log_reveal: '{name} montre {type} {rank}', log_takes: '{name} a l’annonce la plus forte et prend {points} points', log_tie: 'Annonces égales : {name} gardent leurs points',
+  log_capture: '{name} prend {ranks}', log_discard: '{name} pose {rank} {suit}', log_bouahed: 'Bouahed ! +1 pour {name}', log_missa: 'Missa ! +1 pour {name}',
+  log_bkhamsa: 'Bkhamsa ! {name} reprend les cartes de {other}, +5', log_baachra: 'Baachra ! {name} reprend les cartes de {other}, +10',
+  log_rest: '{name} ramasse les {n} dernières cartes du tapis',
+  log_l9_nondealer: 'L9a3a : {name} fait la dernière prise, +5', log_l9_king: 'L9a3a : {name} finit avec un Rey, +5', log_l9_ace: 'L9a3a : {other} finit avec un As, +5 pour {name}', log_l9_none: 'L9a3a : {name} fait la dernière prise, sans bonus', log_l9_nocapture: 'Aucune prise dans cette manche',
+  log_cards: '{name} : {n} cartes prises, +{points}', log_cardsTie: 'Personne ne dépasse {n} cartes : aucun point',
+};
+
+const en: typeof fr = {
+  tagline: 'The Moroccan card game',
+  playOnline: 'Play online', online: 'Online', createTable: 'Create a table', joinTable: 'Join a table', join: 'Join', tableCode: 'Table code',
+  waitingRoom: 'Waiting room', shareCode: 'Give this code to your friends', invite: 'Invite', copied: 'Link copied', inviteText: 'Come and play Ronda with me! Code: {code}',
+  freeSeat: 'Free seat', you: 'you', host: 'host', startWithBots: 'Start with {n} AI', waitingHost: 'Waiting for the host', waitingOthers: 'Waiting for the others…', leaveTable: 'Leave the table',
+  rematch: 'Rematch', reconnecting: 'Connecting…', youAreAway: 'The AI is playing for you', imBack: 'I’m back', away: 'away', botName: 'AI', seconds: '{n} s', connecting: 'Connecting to the server…',
+  quitOnlineInfo: 'An AI will play in your place for the other players.',
+  err_not_found: 'No table with this code. Check it with your friend.', err_full: 'This table is already full.', err_already_started: 'This game has already started.', err_not_seated: 'You are no longer at this table.', err_busy: 'The server is busy. Try again.', err_network: 'No connection. Check your Internet and try again.', err_server: 'The server has a problem. Try again in a moment.',
+  play: 'Play', rules: 'Rules', level: 'Level', style: 'Style', about: 'About',
+  close: 'Close', back: 'Back to menu', settings: 'Settings', history: 'Game log',
+  yourName: 'Your name', aiName: 'Opponent’s name', me: 'Me', ai: 'AI', aiNumbered: 'AI {n}', playerCount: 'Number of players', playersInfo: 'Every player for themselves.', stealHere: 'Tap the table: {type}!', newGame: 'New game', start: 'Start',
+  levelEasy: 'Easy', levelMedium: 'Medium', levelHard: 'Hard',
+  levelEasyInfo: 'For learning: the AI plays without thinking ahead.', levelMediumInfo: 'The AI thinks, but still makes mistakes.', levelHardInfo: 'The AI counts cards, guesses your hand and works out the whole deal.',
+  ambience: 'Style', cards: 'Cards', language: 'Language',
+  points: 'points', captured: 'cards', dealer: 'Dealer', deck: 'Deck', discardHere: 'Tap the table to play your card', emptyTable: 'Table is empty',
+  yourTurn: 'Your turn', announceBtn: 'Announce {type} {rank}',
+  roundOver: 'Round complete', nextRound: 'Next round', quit: 'Quit', quitAsk: 'Quit this game?', quitInfo: 'The score of this game will be lost.', keepPlaying: 'Keep playing', yesQuit: 'Yes, quit',
+  victory: 'You win!', defeat: 'Game lost', defeatInfo: '{name} wins this time.', victoryInfo: 'You win the game with {points} points.', again: 'New game', continueAsk: 'Shall we continue?', testWin: 'Test: start at 40 points',
+  install: 'Install Ronda', installInfo: 'Add the game to your home screen to play full screen.',
+  installIos1: 'Tap the Share button', installIos2: 'Choose “Add to Home Screen”', installAndroid1: 'Open the browser menu', installAndroid2: 'Choose “Add to Home screen”', later: 'Later',
+  aboutText: 'An adaptation of the traditional Moroccan card game, with the elaborate last-hand rule (L9a3a).',
+  aboutBy: 'Designed by TaoX Development. Beta version {version}',
+  credits: 'Modern cards: original design by Esteban del Acebo, licensed under CC BY 4.0. Modified by TaoX Development: numbers replace the letters.',
+  creditsLink: 'See the original', licenseLink: 'See the license',
+  log_newGame: 'New game. {name} deals.', log_newRound: 'New round. {name} deals.', log_deal: 'New deal of {n} cards.',
+  log_announce: '{name} announces a {type}: +{points}', log_reveal: '{name} shows {type} {rank}', log_takes: '{name} has the strongest announcement and takes {points} points', log_tie: 'Equal announcements: {name} keep their points',
+  log_capture: '{name} takes {ranks}', log_discard: '{name} plays {rank} {suit}', log_bouahed: 'Bouahed! +1 for {name}', log_missa: 'Missa! +1 for {name}',
+  log_bkhamsa: 'Bkhamsa! {name} takes the cards from {other}, +5', log_baachra: 'Baachra! {name} takes the cards from {other}, +10',
+  log_rest: '{name} takes the last {n} cards on the table',
+  log_l9_nondealer: 'L9a3a: {name} makes the last capture, +5', log_l9_king: 'L9a3a: {name} finishes with a Rey, +5', log_l9_ace: 'L9a3a: {other} finishes with an As, +5 for {name}', log_l9_none: 'L9a3a: {name} makes the last capture, no bonus', log_l9_nocapture: 'No captures this round',
+  log_cards: '{name}: {n} cards taken, +{points}', log_cardsTie: 'Nobody has more than {n} cards: no points',
+};
+
+const DICTIONARIES: Record<Lang, typeof fr> = { fr, en };
+export type TextKey = keyof typeof fr;
+type Params = LogEntry['p'];
+
+export const rankName = (rank: Rank): string =>
+  ({ [Rank.Ace]: 'As', [Rank.Jack]: 'Sota', [Rank.Knight]: 'Cabal', [Rank.King]: 'Rey' } as Partial<Record<Rank, string>>)[rank] ?? String(rank);
+
+const SUIT_NAMES: Record<Suit, string> = {
+  [Suit.Coins]: 'Dheb', [Suit.Clubs]: 'Khel', [Suit.Cups]: 'Copas', [Suit.Swords]: 'Sbada',
+};
+
+export const translate = (lang: Lang, key: TextKey, params: Params = {}): string =>
+  DICTIONARIES[lang][key].replace(/\{(\w+)\}/g, (_, name: string) => {
+    const value = params[name];
+    if (name === 'rank') return rankName(value as Rank);
+    if (name === 'ranks') return (value as Rank[]).map(rankName).join(', ');
+    if (name === 'suit') return SUIT_NAMES[value as Suit];
+    return String(value ?? '');
+  });
+
+/** Nom choisi par le joueur, ou null si c'est un nom par défaut (anciens noms compris). */
+export const customAiName = (name: string | null): string | null =>
+  name && !['L’ordi', 'Computer', fr.ai, en.ai].includes(name) ? name : null;
+
+/** Noms par défaut des adversaires : « L'IA » seule, ou « IA 1 », « IA 2 »… */
+export const defaultAiNames = (lang: Lang, playerCount: number): string[] =>
+  playerCount === 2
+    ? [translate(lang, 'ai')]
+    : Array.from({ length: playerCount - 1 }, (_, i) => translate(lang, 'aiNumbered', { n: i + 1 }));
+
+export const isLang = (value: string | null): value is Lang => LANGUAGES.some(l => l.id === value);
+export const detectLanguage = (): Lang => (/^(fr|ar)/i.test(navigator.language) ? 'fr' : 'en');
+
+export const LangContext = createContext<Lang>('fr');
+export const useText = () => {
+  const lang = useContext(LangContext);
+  const t = (key: TextKey, params?: Params) => translate(lang, key, params);
+  return { lang, t, log: (entry: LogEntry) => t(`log_${entry.k}` as TextKey, entry.p) };
+};
