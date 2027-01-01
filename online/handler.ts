@@ -46,7 +46,7 @@ export const handleRequest = async (
       throw new OnlineError('busy');
     case 'join': {
       const code = String(request.code ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-      return change(() => store.byCode(code), table => joinTable(table, userId, request.name));
+      return change(() => store.byCode(code), table => joinTable(table, userId, request.name, now()));
     }
     case 'view':
       return change(() => store.byId(String(request.id)), table => table);

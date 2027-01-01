@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { applyIntent, BOT_MS, createTable, Intent, joinTable, OnlineError, OnlineTable, SUMMARY_MS, TURN_MS, viewFor } from '../online/table';
 import { handleRequest, TableStore } from '../online/handler';
-import { leaderOf } from '../services/gameReducer';
+import { leaderOf, SEATS } from '../services/gameReducer';
 import { GamePhase } from '../types';
 
 const lobby = (size: number, humans: number): OnlineTable => {
@@ -91,14 +91,54 @@ describe('Arbitrage', () => {
     t = applyIntent(t, active, { type: 'back' }, late + 10);
     expect(t.seats.find(s => s.userId === active)!.away).toBe(false);
   });
-  it('un joueur qui quitte est remplacé par une IA rapide', () => {
+  /** Joue jusqu'à la fin de la manche ; `gone` ne joue jamais, c'est l'IA qui le remplace. */
+  const playRound = (t: OnlineTable, gone: string): OnlineTable => {
+    let now = 0;
+    while (t.status === 'playing' && t.state!.phase !== GamePhase.RoundSummary) {
+      const u = t.seats.map(s => s.userId!).find(x => x && x !== gone && legalIntent(t, x));
+      now = u ? now + 100 : Math.max(now, t.deadline!);
+      t = applyIntent(t, u ?? t.seats.find(s => s.userId && s.userId !== gone)!.userId!, u ? legalIntent(t, u)! : { type: 'tick' }, now);
+    }
+    return t;
+  };
+
+  it('un joueur qui quitte est remplacé par une IA rapide, et peut revenir pendant la manche', () => {
     let t = start(2, 2);
     const active = t.seats[t.state!.order.indexOf(t.state!.currentPlayer)].userId!;
     const other = active === 'u0' ? 'u1' : 'u0';
     t = applyIntent(t, active, { type: 'leave' }, 100);
     expect(t.deadline).toBe(100 + BOT_MS);
+    expect(t.hostId).toBe(other);
+    expect(viewFor(t, other, 0).seats[1]).toMatchObject({ away: true, left: true });
     expect(applyIntent(t, other, { type: 'tick' }, t.deadline!).state!.eventSeq).toBeGreaterThan(0);
     expect(applyIntent(t, other, { type: 'leave' }, 200).status).toBe('finished');
+    const back = joinTable(t, active, 'X', 300);
+    expect(back.seats.find(s => s.userId === active)).toMatchObject({ away: false, left: false });
+    expect(back.deadline).toBe(300 + TURN_MS);
+  });
+  it('parti à la fin de la manche : la partie s’arrête, il perd par abandon quel que soit le score', () => {
+    for (const size of [2, 3, 4]) for (let g = 0; g < 15; g++) {
+      const t = playRound(applyIntent(start(size, 2), 'u1', { type: 'leave' }, 0), 'u1');
+      expect(t.status).toBe('finished');
+      expect(t.state!.forfeits).toEqual(['ai']);
+      expect(viewFor(t, 'u0', 0).state!.forfeits).toEqual([SEATS[1]]);
+      expect(viewFor(t, 'u1', 0).state!.forfeits).toEqual(['player']);
+      const again = applyIntent(t, 'u0', { type: 'start', botName: 'IA' }, 0);
+      expect(again.state!.forfeits ?? []).toEqual([]);
+      expect(again.seats[1]).toMatchObject({ userId: null, away: false });
+    }
+  });
+  it('absent à la fin de la manche : il a encore le délai pour revenir', () => {
+    let t = start(2, 2);
+    do t = playRound(start(2, 2), 'u1'); while (t.status === 'finished');
+    expect(t.seats[1].away).toBe(true);
+    const ready = applyIntent(t, 'u0', { type: 'ready' }, t.deadline! - 50);
+    expect(ready.state!.phase).toBe(GamePhase.RoundSummary);
+    const stopped = applyIntent(ready, 'u0', { type: 'tick' }, ready.deadline!);
+    expect(stopped).toMatchObject({ status: 'finished', hostId: 'u0' });
+    expect(stopped.state!.forfeits).toEqual(['ai']);
+    const back = applyIntent(ready, 'u1', { type: 'back' }, ready.deadline! - 10);
+    expect(applyIntent(back, 'u1', { type: 'ready' }, ready.deadline! - 5).state!.phase).not.toBe(GamePhase.RoundSummary);
   });
 });
 
@@ -117,8 +157,8 @@ describe('Parties en ligne simulées', () => {
         else { now = Math.max(now, t.deadline!); t = applyIntent(t, users[0], { type: 'tick' }, now); }
         expect(t.version).toBeGreaterThan(before);
       }
-      expect(leaderOf(t.state!)!.score).toBeGreaterThanOrEqual(41);
-      expect(applyIntent(t, 'u0', { type: 'start', botName: 'IA' }, now).status).toBe('playing'); // revanche
+      if (!t.state!.forfeits!.length) expect(leaderOf(t.state!)!.score).toBeGreaterThanOrEqual(41);
+      expect(applyIntent(t, t.hostId, { type: 'start', botName: 'IA' }, now).status).toBe('playing'); // revanche
     }
   }, 60000);
   it('la manche suivante démarre seule après le délai', () => {

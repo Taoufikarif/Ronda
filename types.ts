@@ -116,6 +116,7 @@ export interface GameState {
     count?: 2 | 3 | 4;
   } | null;
   dealingCards?: Record<string, Card[]>;
+  forfeits?: PlayerId[]; // en ligne : joueurs absents à la fin de la manche, ils perdent par abandon
 }
 
 export enum Difficulty {

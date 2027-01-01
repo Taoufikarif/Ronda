@@ -41,7 +41,8 @@ const OnlineScreen: React.FC<OnlineScreenProps> = ({ invitedCode, onExit, onOpen
     api.view(loadPreference('onlineTable')!)
       .then(found => {
         if (!active) return;
-        if (found.status === 'finished') savePreference('onlineTable', '');
+        // Si la partie s'est arrêtée par abandon, on montre le résultat une fois.
+        if (found.status === 'finished' && !found.state?.forfeits?.includes('player')) savePreference('onlineTable', '');
         else setView(found);
       })
       .catch(e => {

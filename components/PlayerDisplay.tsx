@@ -43,10 +43,11 @@ const ScoreFlash: React.FC<{ player: Player; className: string }> = ({ player, c
 const initialOf = (name: string): string =>
   name.match(/\d$/)?.[0] ?? Array.from(name.replace(/^l['’]/i, ''))[0]?.toUpperCase() ?? '';
 
-const Avatar: React.FC<{ player: Player; active: boolean; className: string }> = ({ player, active, className }) => (
+/** L'étoile du joueur ; « IA » quand elle joue à la place d'un absent. */
+const Avatar: React.FC<{ player: Player; active: boolean; className: string; aiLabel?: string }> = ({ player, active, className, aiLabel }) => (
   <svg viewBox="0 0 40 40" className={`shrink-0 ${className}`} aria-hidden="true">
     <polygon points={starPoints(20, 20, 20)} fill={active ? 'var(--color-ui-primary)' : 'var(--color-secondary-accent)'} />
-    <text x="20" y="26" textAnchor="middle" fontSize="16" fontWeight="700" fill="#fff">{initialOf(player.name)}</text>
+    <text x="20" y="26" textAnchor="middle" fontSize="16" fontWeight="700" fill="#fff">{aiLabel ?? initialOf(player.name)}</text>
   </svg>
 );
 
@@ -62,11 +63,11 @@ const PlayerDisplay: React.FC<PlayerDisplayProps & { ref?: React.Ref<HTMLDivElem
   const { t } = useText();
   return (
     <div ref={ref} data-seat={player.id} className={`relative mx-auto flex h-[46px] w-full max-w-sm items-center gap-2.5 rounded-full pl-1 pr-4 transition-colors duration-300 ${isCurrentPlayer ? 'on-turn' : ''}`} style={frame(isCurrentPlayer)}>
-      {clock ? <TurnClock {...clock} className="-my-2 -ml-1 h-[58px] w-[58px]" /> : <Avatar player={player} active={isCurrentPlayer} className="h-10 w-10" />}
+      {clock ? <TurnClock {...clock} className="-my-2 -ml-1 h-[58px] w-[58px]" /> : <Avatar player={player} active={isCurrentPlayer} className="h-10 w-10" aiLabel={isAway ? t('aiShort') : undefined} />}
       <div className="min-w-0 flex-1 leading-tight">
         <div className="truncate font-bold">{player.name}</div>
         <div className={`truncate text-[13px] ${soft(isCurrentPlayer)}`}>
-          {note && <b>{note} · </b>}{player.captured.length} {t('captured')}{isDealer && ` · ${t('dealer')}`}{isAway && ` · ${t('away')}`}
+          {note && <b>{note} · </b>}{isAway && <b>{t('absentPlays')} · </b>}{player.captured.length} {t('captured')}{isDealer && ` · ${t('dealer')}`}
         </div>
       </div>
       <div className="relative whitespace-nowrap">
@@ -96,7 +97,7 @@ export const SideSeat: React.FC<SideSeatProps> = ({ player, isCurrentPlayer, isD
     >
       {clock
         ? <TurnClock {...clock} className="-mt-3 h-12 w-12 tab:-mt-5 tab:h-[68px] tab:w-[68px]" />
-        : <Avatar player={player} active={isCurrentPlayer} className="h-9 w-9 tab:h-12 tab:w-12" />}
+        : <Avatar player={player} active={isCurrentPlayer} className="h-9 w-9 tab:h-12 tab:w-12" aiLabel={isAway ? t('aiShort') : undefined} />}
       <div className="mt-1 w-full truncate text-sm font-bold">{player.name}</div>
       <div className="relative">
         <span className={`display text-2xl tab:text-4xl ${gold(isCurrentPlayer)}`}>{player.score}</span>
@@ -108,7 +109,7 @@ export const SideSeat: React.FC<SideSeatProps> = ({ player, isCurrentPlayer, isD
           <div key={card.id} className={i ? '-mt-[31px] tab:-mt-[50px]' : ''}><Card card={card} isFaceUp={false} size="tiny" /></div>
         ))}
       </div>
-      <div className={`mt-1 text-[13px] font-bold ${gold(isCurrentPlayer)} ${isDealer || isAway ? '' : 'invisible'}`}>{t(isAway ? 'away' : 'dealer')}</div>
+      <div className={`mt-1 text-[13px] font-bold ${gold(isCurrentPlayer)} ${isDealer || isAway ? '' : 'invisible'}`}>{t(isAway ? 'aiPlays' : 'dealer')}</div>
     </div>
   );
 };

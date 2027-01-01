@@ -17,6 +17,7 @@ import { rankName, useText } from '../i18n';
 import { starPoints } from '../patterns';
 import type { OnlineLink } from '../online/useOnlineTable';
 import type { TableView } from '../online/table';
+import { Clock, useSecondsLeft } from './TurnClock';
 
 // --- Animation Component ---
 // Tailles des cartes (en pixels), identiques à celles de Card.tsx.
@@ -88,6 +89,12 @@ const DECK_PLACES = {
     right: 'right-[10px] bottom-[calc(50%+122px)] tab:right-4 tab:bottom-[calc(50%+170px)]',
 };
 
+
+/** Fin de manche : temps laissé à un absent pour revenir avant l'abandon. */
+const AbsentNotice: React.FC<Clock & { name: string }> = ({ name, ...clock }) => {
+    const { t } = useText();
+    return <p role="status" className="mb-4 rounded-xl bg-black/30 px-4 py-3 font-bold">{t('waitingAbsent', { name, n: useSecondsLeft(clock) })}</p>;
+};
 
 interface GameBoardProps {
     playerName: string;
@@ -566,6 +573,7 @@ const GameBoard: React.FC<GameBoardProps> = ({ playerName, aiNames, onOpenSettin
     }, [state.phase, isGamePaused, online]);
 
     const { player } = state.players;
+    const isGameOver = state.phase === GamePhase.GameOver;
     const opponents = state.order.slice(1).map(id => state.players[id]);
     // Sens horaire vu de dessus : gauche, en face, droite.
     const [leftSeat, topSeat, rightSeat] = opponents.length === 1 ? [null, opponents[0], null]
@@ -582,13 +590,19 @@ const GameBoard: React.FC<GameBoardProps> = ({ playerName, aiNames, onOpenSettin
         isCurrentPlayer: isTurnPhase && state.currentPlayer === p.id,
         clock: online && clockDeadline && state.currentPlayer === p.id ? { deadline: clockDeadline, now: online.serverNow } : null,
         isDealer: state.dealer === p.id,
-        isAway: !!shown && p.id !== 'player' && !!shown.seats[state.order.indexOf(p.id)]?.away,
+        isAway: !!online?.latest.seats[state.order.indexOf(p.id)]?.away && !isGameOver,
         ref: (el: HTMLDivElement | null) => { displays.current[p.id] = el; },
     });
     const handRef = (id: string) => (el: HTMLDivElement | null) => { hands.current[id] = el; };
     const leader = leaderOf(state);
-    const isGameOver = state.phase === GamePhase.GameOver;
-    const playerWon = leader?.id === 'player';
+    // Ceux qui ont abandonné ne peuvent pas gagner ; les autres se départagent au score.
+    const forfeits = state.forfeits ?? [];
+    const others = state.order.filter(id => !forfeits.includes(id));
+    const best = Math.max(...others.map(id => state.players[id].score));
+    const winners = others.filter(id => state.players[id].score === best);
+    const playerWon = winners.includes('player');
+    const names = (ids: PlayerId[]) => ids.map(id => state.players[id].name).join(', ');
+    const absents = online && !isGameOver ? online.latest.seats.slice(1).filter(s => s.away) : [];
     // On laisse voir le dernier coup avant d'afficher le résultat.
     const [showResult, setShowResult] = useState(false);
     useEffect(() => {
@@ -614,9 +628,10 @@ const GameBoard: React.FC<GameBoardProps> = ({ playerName, aiNames, onOpenSettin
     const scoreCard = (
         <div className={`my-4 grid gap-2 text-center ${state.order.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
             {state.order.map(id => state.players[id]).map(p => (
-                <div key={p.id} className={`rounded-xl bg-black/25 p-3 ${isMany && p === leader ? 'ring-2 ring-[var(--color-accent)]' : ''}`}>
+                <div key={p.id} className={`rounded-xl bg-black/25 p-3 ${(isGameOver ? winners.includes(p.id) : isMany && p === leader) ? 'ring-2 ring-[var(--color-accent)]' : ''}`}>
                     <div className="truncate font-bold">{p.name}</div>
                     <div className="display text-5xl text-[var(--color-accent)]">{p.score}</div>
+                    {isGameOver && forfeits.includes(p.id) && <div className="text-sm font-bold">{t('forfeit')}</div>}
                 </div>
             ))}
         </div>
@@ -668,6 +683,11 @@ const GameBoard: React.FC<GameBoardProps> = ({ playerName, aiNames, onOpenSettin
                         >
                             {state.log[0] && log(state.log[0])}
                         </button>
+                        {absents.length > 0 && state.phase !== GamePhase.RoundSummary && (
+                            <p role="status" data-absent className="mx-auto mb-1 max-w-[290px] rounded-xl bg-[var(--color-ui-primary)] px-3 py-1.5 text-center text-[13px] font-bold leading-snug text-[var(--color-text-primary)] ring-1 ring-[var(--color-accent)]">
+                                {absents.map(s => t(s.left ? 'hasLeft' : 'isAway', { name: s.name })).join(' ')}
+                            </p>
+                        )}
                     </Table>
                     <div ref={deckRef} data-deck aria-hidden="true" className={`pointer-events-none absolute z-[11] h-[60px] w-[40px] tab:h-[90px] tab:w-[60px] ${DECK_PLACES[dealerPlace]}`}>
                         {(state.deck.length > 0 || state.phase === GamePhase.DealingAnimation) && <div className="deck h-full w-full rounded-md"><Card isFaceUp={false} size="fill" /></div>}
@@ -707,6 +727,7 @@ const GameBoard: React.FC<GameBoardProps> = ({ playerName, aiNames, onOpenSettin
             {online?.latest.seats[0].away && !isGameOver && (
                 <div className="absolute inset-x-0 bottom-20 z-30 mx-auto grid w-fit gap-2 rounded-2xl p-4 text-center panel">
                     <p className="font-bold">{t('youAreAway')}</p>
+                    <p className="max-w-[270px] text-sm">{t('awayWarning')}</p>
                     <button onClick={() => { online.send({ type: 'back' }).catch(() => online.resync()); }} className="btn btn-main">{t('imBack')}</button>
                 </div>
             )}
@@ -719,7 +740,7 @@ const GameBoard: React.FC<GameBoardProps> = ({ playerName, aiNames, onOpenSettin
 
             {quitAsk && (
                 <Modal title={t('quitAsk')} onClose={() => setQuitAsk(false)}>
-                    <p className="mb-4">{t(isOnline ? 'quitOnlineInfo' : 'quitInfo')}</p>
+                    <p className="mb-4">{online && !isGameOver ? t('quitOnlineInfo', { code: online.latest.code }) : t('quitInfo')}</p>
                     <div className="grid gap-3">
                         <button onClick={() => setQuitAsk(false)} className="btn btn-main">{t('keepPlaying')}</button>
                         <button onClick={handleBackAndClear} className="btn btn-soft">{t('yesQuit')}</button>
@@ -731,6 +752,7 @@ const GameBoard: React.FC<GameBoardProps> = ({ playerName, aiNames, onOpenSettin
                 <Modal title={t('roundOver')}>
                     {scoreCard}
                     <ul className="mb-5 space-y-1.5">{state.roundScoringLog.map((entry, i) => <li key={i}>{log(entry)}</li>)}</ul>
+                    {online?.latest.deadline && absents.length > 0 && <AbsentNotice name={absents.map(s => s.name).join(', ')} deadline={online.latest.deadline} now={online.serverNow} />}
                     <div className="grid grid-cols-[1fr_2fr] gap-3">
                         <button onClick={() => setQuitAsk(true)} className="btn btn-soft">{t('quit')}</button>
                         <button
@@ -757,7 +779,10 @@ const GameBoard: React.FC<GameBoardProps> = ({ playerName, aiNames, onOpenSettin
                                 <span className="display relative text-7xl text-[var(--color-accent)]">{player.score}</span>
                             </div>
                         )}
-                        <p className="mt-3 text-center text-lg">{playerWon ? t('victoryInfo', { points: player.score }) : t('defeatInfo', { name: leader?.name ?? '' })}</p>
+                        <p className="mt-3 text-center text-lg">
+                            {forfeits.includes('player') ? t('forfeitYou') : forfeits.length > 0 && t('forfeitInfo', { name: names(forfeits) })}{' '}
+                            {playerWon ? t('victoryInfo', { points: player.score }) : t('defeatInfo', { name: names(winners) })}
+                        </p>
                         {scoreCard}
                         <p className="display mb-3 text-center text-xl">{t('continueAsk')}</p>
                         <div className="grid grid-cols-[1fr_2fr] gap-3">
@@ -768,7 +793,7 @@ const GameBoard: React.FC<GameBoardProps> = ({ playerName, aiNames, onOpenSettin
                                 data-end={playerWon ? 'win' : 'loss'}
                                 className="btn btn-main disabled:opacity-60"
                             >
-                                {t(!online ? 'again' : online.latest.isHost ? 'rematch' : 'waitingHost')}
+                                {t(!online ? 'again' : !online.latest.isHost ? 'waitingHost' : online.latest.seats.slice(1).some(s => s.kind === 'human' && !s.away) ? 'rematch' : 'again')}
                             </button>
                         </div>
                     </Modal>

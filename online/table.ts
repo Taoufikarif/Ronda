@@ -16,7 +16,8 @@ const NAME_LENGTH = 14;
 export interface Seat {
   userId: string | null; // null : place libre (salon) ou IA (partie)
   name: string;
-  away: boolean; // n'a pas joué à temps : l'IA joue vite à sa place jusqu'à son retour
+  away: boolean; // absent : une IA faible joue à sa place, au plus jusqu'à la fin de la manche
+  left?: boolean; // a quitté la partie ; il peut encore revenir avec le code
 }
 
 export interface OnlineTable {
@@ -71,8 +72,9 @@ export const createTable = (id: string, code: string, size: number, userId: stri
   };
 };
 
-export const joinTable = (table: OnlineTable, userId: string, name: string): OnlineTable => {
-  if (table.seats.some(s => s.userId === userId)) return table;
+export const joinTable = (table: OnlineTable, userId: string, name: string, now = 0): OnlineTable => {
+  const mine = table.seats.findIndex(s => s.userId === userId);
+  if (mine >= 0) return comeBack(table, mine, now);
   if (table.status !== 'lobby') throw new OnlineError('already_started');
   const free = table.seats.findIndex(s => !s.userId);
   if (free < 0) throw new OnlineError('full');
@@ -94,6 +96,26 @@ const describeMove = (before: GameState, after: GameState, { by, card }: { by: P
   };
 };
 
+/** Le joueur reprend sa place ; si c'est son tour, il a tout son temps. */
+const comeBack = (table: OnlineTable, index: number, now: number): OnlineTable => {
+  if (!table.seats[index].away) return table;
+  const seats = table.seats.map((s, i) => (i === index ? { ...s, away: false, left: false } : s));
+  const myTurn = table.status === 'playing' && isTurn(table.state!) && seatIndex(table.state!.currentPlayer) === index;
+  return bump(table, { seats, ...(myTurn && { deadline: now + TURN_MS }) });
+};
+
+/** Fin de la partie. Les absents perdent par abandon, quel que soit le score que l'IA a fait pour eux. */
+const finish = (table: OnlineTable, state: GameState, step: Step | null = null): OnlineTable => {
+  const absent = SEATS.slice(0, table.size).filter((_, i) => table.seats[i].away);
+  const forfeits = absent.length < table.size ? absent : []; // tout le monde est parti : le score décide
+  const host = table.seats.find(s => s.userId === table.hostId && !s.away) ?? table.seats.find(s => s.userId && !s.away);
+  const log = [...forfeits.map(id => ({ k: 'forfeit', p: { name: state.players[id].name } })), ...state.log];
+  return bump(table, {
+    state: { ...state, phase: GamePhase.GameOver, forfeits, log }, step,
+    status: 'finished', deadline: null, hostId: host?.userId ?? table.hostId,
+  });
+};
+
 /** Enchaîne les étapes automatiques, puis fixe l'heure limite de la prochaine action. */
 const settle = (table: OnlineTable, before: GameState | null, start: GameState, now: number, played?: { by: PlayerId; card: Card }): OnlineTable => {
   let state = start;
@@ -106,7 +128,8 @@ const settle = (table: OnlineTable, before: GameState | null, start: GameState, 
     else break;
   }
   const step: Step = { move: played && describeMove(before!, start, played), dealt };
-  if (state.phase === GamePhase.GameOver) return bump(table, { state, step, status: 'finished', deadline: null });
+  if (state.phase === GamePhase.GameOver) return finish(table, state, step);
+  if (state.phase === GamePhase.RoundSummary && table.seats.some(s => s.left)) return finish(table, state, step);
   if (state.phase === GamePhase.RoundSummary) return bump(table, { state, step, ready: [], deadline: now + SUMMARY_MS });
 
   const seat = table.seats[seatIndex(state.currentPlayer)];
@@ -120,20 +143,22 @@ const settle = (table: OnlineTable, before: GameState | null, start: GameState, 
 const nextRound = (table: OnlineTable, now: number): OnlineTable =>
   settle(table, table.state, gameReducer(table.state!, { type: 'START_NEW_ROUND' }), now);
 
-/** L'IA joue pour une place vide ou pour un joueur absent. */
+/** L'IA joue pour une place vide. Pour un absent, elle est faible et n'annonce rien : partir ne doit pas aider. */
 const botMove = (table: OnlineTable, now: number): OnlineTable => {
   const state = table.state!;
   const playerId = state.currentPlayer;
   const me = state.players[playerId];
-  const announcement = me.potentialAnnouncements.find(a => !me.claimedAnnouncements.some(c => c.rank === a.rank && c.count === a.count));
+  const absent = !!table.seats[seatIndex(playerId)].userId;
+  const announcement = !absent && me.potentialAnnouncements.find(a => !me.claimedAnnouncements.some(c => c.rank === a.rank && c.count === a.count));
   if (announcement) return settle(table, state, gameReducer(state, { type: 'ANNOUNCE', payload: { playerId, ...announcement } }), now);
-  const { card, target } = chooseCardToPlay(me.hand, state, Difficulty.Medium, playerId);
+  const { card, target } = chooseCardToPlay(me.hand, state, absent ? Difficulty.Easy : Difficulty.Medium, playerId);
   return settle(table, state, gameReducer(state, { type: 'PLAY_CARD', payload: { playerId, card, targetCard: target } }), now, { by: playerId, card });
 };
 
 const startGame = (table: OnlineTable, botName: string, now: number): OnlineTable => {
   let bots = 0;
-  const seats = table.seats.map(s => (s.userId ? s : { ...s, name: `${cleanName(botName)} ${++bots}` }));
+  // Revanche : les absents sont remplacés par de vraies IA.
+  const seats: Seat[] = table.seats.map(s => (s.userId && !s.away ? s : { userId: null, name: `${cleanName(botName)} ${++bots}`, away: false }));
   const fresh = gameReducer(table.state ?? initialState, {
     type: 'START_NEW_GAME',
     payload: { playerName: seats[0].name, aiNames: seats.slice(1).map(s => s.name) },
@@ -144,13 +169,19 @@ const startGame = (table: OnlineTable, botName: string, now: number): OnlineTabl
 };
 
 const leave = (table: OnlineTable, index: number, now: number): OnlineTable => {
-  const seats = table.seats.map((s, i) => (i === index ? { ...s, userId: null, name: table.status === 'lobby' ? '' : s.name, away: false } : s));
-  const host = seats.find(s => s.userId);
+  const playing = table.status === 'playing';
+  const seats: Seat[] = table.seats.map((s, i) => (
+    i !== index ? s
+      : playing ? { ...s, away: true, left: true }
+      : { userId: null, name: table.status === 'lobby' ? '' : s.name, away: false }));
+  const host = seats.find(s => s.userId && !s.left);
   if (!host) return bump(table, { seats, status: 'finished', deadline: null });
-  const hostId = seats.some(s => s.userId === table.hostId) ? table.hostId : host.userId!;
-  const left = bump(table, { seats, hostId, ready: table.ready.filter(id => seats.some(s => s.userId === id)) });
+  const hostId = seats.some(s => s.userId === table.hostId && !s.left) ? table.hostId : host.userId!;
+  const left = bump(table, { seats, hostId });
+  if (!playing) return left;
+  if (left.state!.phase === GamePhase.RoundSummary) return finish(left, left.state!);
   // Si c'était son tour, l'IA prend le relais rapidement.
-  return left.status === 'playing' && isTurn(left.state!) && seatIndex(left.state!.currentPlayer) === index
+  return isTurn(left.state!) && seatIndex(left.state!.currentPlayer) === index
     ? { ...left, deadline: Math.min(left.deadline ?? Infinity, now + BOT_MS) }
     : left;
 };
@@ -169,33 +200,30 @@ export const applyIntent = (table: OnlineTable, userId: string, intent: Intent, 
 
   const { state } = table;
   if (table.status !== 'playing' || !state) {
-    if (intent.type === 'tick' || intent.type === 'back') return table;
+    if (intent.type === 'back') return comeBack(table, index, now);
+    if (intent.type === 'tick') return table;
     throw new OnlineError('illegal');
   }
 
   if (intent.type === 'tick') {
     // N'importe quel joueur peut signaler que le temps est écoulé ; seule l'heure du serveur compte.
     if (!table.deadline || now < table.deadline) return table;
-    if (state.phase === GamePhase.RoundSummary) return nextRound(table, now);
+    if (state.phase === GamePhase.RoundSummary) return table.seats.some(s => s.away) ? finish(table, state) : nextRound(table, now);
     const late = seatIndex(state.currentPlayer);
     const seats = table.seats.map((s, i) => (i === late && s.userId ? { ...s, away: true } : s));
     return botMove({ ...table, seats }, now);
   }
 
+  if (intent.type === 'back') return comeBack(table, index, now);
   const present = table.seats[index].away
-    ? { ...table, seats: table.seats.map((s, i) => (i === index ? { ...s, away: false } : s)) }
+    ? { ...table, seats: table.seats.map((s, i) => (i === index ? { ...s, away: false, left: false } : s)) }
     : table;
-
-  if (intent.type === 'back') {
-    if (present === table) return table;
-    const myTurn = isTurn(state) && seatIndex(state.currentPlayer) === index;
-    return bump(present, myTurn ? { deadline: now + TURN_MS } : {});
-  }
 
   if (intent.type === 'ready') {
     if (state.phase !== GamePhase.RoundSummary || table.ready.includes(userId)) return table;
     const ready = [...table.ready, userId];
-    const waiting = present.seats.some(s => s.userId && !s.away && !ready.includes(s.userId));
+    // Un absent a jusqu'à la fin du délai pour revenir ; ensuite, il perd par abandon.
+    const waiting = present.seats.some(s => s.userId && (s.away || !ready.includes(s.userId)));
     return waiting ? bump(present, { ready }) : nextRound(present, now);
   }
 
@@ -227,7 +255,7 @@ export interface TableView {
   isHost: boolean;
   version: number;
   /** Dans le sens horaire, le joueur qui regarde en premier. */
-  seats: { name: string; kind: 'human' | 'bot' | 'free'; away: boolean; ready: boolean }[];
+  seats: { name: string; kind: 'human' | 'bot' | 'free'; away: boolean; left: boolean; ready: boolean }[];
   state: GameState | null;
   deadline: number | null;
   now: number;
@@ -256,6 +284,7 @@ export const viewFor = (table: OnlineTable, userId: string, now: number): TableV
         name: s.name,
         kind: s.userId ? 'human' : table.status === 'lobby' ? 'free' : 'bot',
         away: s.away,
+        left: !!s.left,
         ready: !!s.userId && table.ready.includes(s.userId),
       };
     }),
@@ -309,6 +338,7 @@ export const viewFor = (table: OnlineTable, userId: string, now: number): TableV
       lastBouahed: s.lastBouahed,
       lastDiscardedCard: s.lastDiscardedCard,
       chain: s.chain && { ...s.chain, holder: rename(s.chain.holder) },
+      forfeits: s.forfeits?.map(rename),
     },
   };
 };
