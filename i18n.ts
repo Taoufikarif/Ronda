@@ -101,7 +101,7 @@ const ar: typeof fr = {
   aboutBy: 'من تصميم TaoX Development. نسخة بيطا {version}',
   credits: 'الكارطات العصرية: رسم أصلي ديال Esteban del Acebo، رخصة CC BY 4.0. بدلاتها TaoX Development: الأرقام فبلاصة الحروف.',
   creditsLink: 'شوف الأصل', licenseLink: 'شوف الرخصة',
-  log_newGame: 'طرح جديد. {name} كيفرق.', log_newRound: 'تفريقة جديدة. {name} كيفرق.', log_deal: 'كل واحد خدا {n} كارطات.',
+  log_newGame: 'طرح جديد. {name} كيفرق.', log_newRound: 'تفريقة جديدة. {name} كيفرق.', log_deal: 'كل واحد خدا {n} دلورقات.',
   log_announce: '{name} عندو {type}: +{points}', log_reveal: '{name} بيّن {type} {rank}', log_takes: '{name} عندو الكبيرة وخدا {points} نقط', log_tie: 'بحال بحال: {name} كيبقاو بنقطهم',
   log_capture: '{name} كلا {ranks}', log_discard: '{name} حط {rank} {suit}', log_bouahed: 'بواحد! +1 ل {name}', log_missa: 'ميسة! +1 ل {name}', log_bzouje: 'بجوج! +2 ل {name}',
   log_bkhamsa: 'بخمسة! {name} خدا الكارطات من عند {other}، +5', log_baachra: 'بعشرة! {name} خدا الكارطات من عند {other}، +10',

@@ -148,6 +148,7 @@ const App: React.FC = () => {
           onDifficulty={() => setIsDifficultyOpen(true)}
           onThemes={() => setIsSettingsOpen(true)}
           onAbout={() => setIsAboutOpen(true)}
+          onLangChange={setLang}
           onTestWin={import.meta.env.MODE === 'preview'
             ? () => handleStartGame(translate(lang, 'me'), defaultAiNames(lang, loadPlayerCount()), 40)
             : undefined}

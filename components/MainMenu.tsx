@@ -1,6 +1,6 @@
 import React from 'react';
 import { cardFileUrl } from '../cardSets';
-import { useText } from '../i18n';
+import { Lang, LANGUAGES, useText } from '../i18n';
 import { starPoints } from '../patterns';
 import CarpetArch from './CarpetArch';
 import Lantern, { LanternDefs, Rail } from './Lantern';
@@ -12,6 +12,7 @@ interface MainMenuProps {
   onDifficulty: () => void;
   onThemes: () => void;
   onAbout: () => void;
+  onLangChange: (lang: Lang) => void;
   onTestWin?: () => void;
 }
 
@@ -21,8 +22,8 @@ const FAN = [
   { file: 'oros_10', angle: 15, dx: 23 },
 ];
 
-const MainMenu: React.FC<MainMenuProps> = ({ onPlay, onOnline, onTutorial, onDifficulty, onThemes, onAbout, onTestWin }) => {
-  const { t, dir } = useText();
+const MainMenu: React.FC<MainMenuProps> = ({ onPlay, onOnline, onTutorial, onDifficulty, onThemes, onAbout, onLangChange, onTestWin }) => {
+  const { t, dir, lang } = useText();
 
   return (
     <div className="shade flex h-full w-full flex-col items-center justify-center overflow-hidden px-5 pb-4">
@@ -45,8 +46,8 @@ const MainMenu: React.FC<MainMenuProps> = ({ onPlay, onOnline, onTutorial, onDif
             <rect width="88" height="132" rx="6" fill="none" stroke="#1d1a18" strokeOpacity=".45" />
           </g>
         ))}
-        <Lantern x={4} length={12} scale={0.66} delay="0s" />
-        <Lantern x={317} length={62} scale={0.66} delay="-2.5s" />
+        <Lantern x={4} length={12} scale={0.55} delay="0s" />
+        <Lantern x={317} length={62} scale={0.55} delay="-2.5s" />
         <Rail />
       </svg>
 
@@ -60,6 +61,12 @@ const MainMenu: React.FC<MainMenuProps> = ({ onPlay, onOnline, onTutorial, onDif
           <button onClick={onDifficulty} className="btn btn-soft">{t('level')}</button>
           <button onClick={onThemes} className="btn btn-soft">{t('style')}</button>
           <button onClick={onAbout} className="btn btn-soft">{t('about')}</button>
+        </div>
+        <div dir="ltr" role="group" aria-label={t('language')} className="mx-auto !mt-2 flex w-fit items-center rounded-full bg-[var(--color-background)] px-1">
+          {LANGUAGES.map(l => (
+            <button key={l.id} lang={l.id} data-lang={l.id} aria-pressed={lang === l.id} onClick={() => onLangChange(l.id)}
+              className={`min-h-[44px] px-4 text-[15px] ${lang === l.id ? 'font-bold text-[var(--color-accent)] underline decoration-2 underline-offset-8' : 'text-[var(--color-text-secondary)]'}`}>{l.name}</button>
+          ))}
         </div>
         {onTestWin && <button onClick={onTestWin} className="mx-auto block min-h-[44px] rounded-full bg-[var(--color-background)] px-4 text-sm font-bold underline">{t('testWin')}</button>}
       </div>
